@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { createChart } from "lightweight-charts";
 import { getMarkets, getFundingHistory, getBook, getPredictedFundings } from "../lib/hyperliquid.js";
-import { getDydxMarkets, dydxKey } from "../lib/dydx.js";
 import { resolveLinks } from "../lib/coingecko.js";
 import { fundingApr, signedPct, pct, bps, price, compact, usd, num } from "../lib/format.js";
 import { fundingStats, breakeven, fundingWindows } from "../lib/basis.js";
@@ -16,18 +15,16 @@ export default function Coin() {
   const [funding, setFunding] = useState(null);
   const [book, setBook] = useState(null);
   const [venues, setVenues] = useState(null);
-  const [dydx, setDydx] = useState(null);
   const [links, setLinks] = useState(null);
   const [err, setErr] = useState(null);
 
   useEffect(() => {
     let live = true;
-    setMkt(null); setFunding(null); setBook(null); setVenues(null); setDydx(null); setLinks(null); setErr(null);
+    setMkt(null); setFunding(null); setBook(null); setVenues(null); setLinks(null); setErr(null);
     resolveLinks(coin).then((l) => live && setLinks(l || null)).catch(() => {});
     getMarkets().then((m) => live && setMkt(m.find((x) => x.coin === coin) || null)).catch((e) => setErr(e.message));
     getFundingHistory(coin).then((f) => live && setFunding(f)).catch((e) => setErr(e.message));
     getPredictedFundings().then((m) => live && setVenues(m.get(coin) || [])).catch(() => {});
-    getDydxMarkets().then((m) => live && setDydx(m.get(dydxKey(coin)) || null)).catch(() => {});
     const loadBook = () => getBook(coin).then((b) => live && setBook(b)).catch(() => {});
     loadBook();
     const t = setInterval(loadBook, 4000);
@@ -47,10 +44,7 @@ export default function Coin() {
   const dirClass = isShort ? "neg" : "pos";
   const collectApr = mkt ? Math.abs(fundingApr(mkt.funding)) : 0;
   const be = mkt ? breakeven({ fundingPerInterval: Math.abs(mkt.funding), intervalHours: 1 }) : null;
-  const extraVenues = dydx
-    ? [{ venue: "dYdX", raw: "dydx", intervalHours: 1, apr: fundingApr(dydx.fundingHourly), nextFundingTime: null }]
-    : [];
-  const venueCount = (venues?.length || 0) + extraVenues.length;
+  const venueCount = venues?.length || 3;
 
   return (
     <>
@@ -109,7 +103,7 @@ export default function Coin() {
         <div className="card">
           <div className="card-h"><span>Cross-Venue Funding</span><span className="acid">{venueCount || 3} VENUES</span></div>
           <div className="card-b" style={{ padding: "8px 4px" }}>
-            <VenueFunding entry={venues} extra={extraVenues} />
+            <VenueFunding entry={venues} />
           </div>
         </div>
       </div>

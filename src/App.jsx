@@ -22,7 +22,7 @@ export default function App() {
         <div className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <NavLink to="/" className="brand">
             <span className="mark">MONN<span>·</span>BOT</span>
-            <span className="sub">Funding Terminal</span>
+            <span className="sub">Hyperliquid Funding Terminal</span>
           </NavLink>
           <nav className="nav">
             <NavLink to="/" end className={({ isActive }) => (isActive ? "on" : "")}>Markets</NavLink>
