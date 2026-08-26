@@ -21,6 +21,7 @@ export default function Market() {
   const [quality, setQuality] = useState(new Map());
   const [screening, setScreening] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [advanced, setAdvanced] = useState(false);
   const searchRef = useRef(null);
   const nav = useNavigate();
 
@@ -108,7 +109,7 @@ export default function Market() {
   }, [enriched, q, sort, screen]);
 
   const agg = useMemo(() => aggregate(enriched), [enriched]);
-  const cols = screen ? SCREEN_COLS : BASE_COLS;
+  const cols = screen ? SCREEN_COLS : advanced ? ADV_COLS : SIMPLE_COLS;
   const clickHead = (k) => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : k === "coin" ? 1 : -1 }));
 
   const toggleScreen = () => {
@@ -135,6 +136,11 @@ export default function Market() {
           <button className={`btn ${screen ? "primary" : ""}`} onClick={toggleScreen}>
             {screening ? "Screening…" : screen ? "◈ Screen: On" : "◈ Stable-carry screen"}
           </button>
+          {!screen && (
+            <button className={`btn ${advanced ? "primary" : ""}`} onClick={() => setAdvanced((a) => !a)}>
+              {advanced ? "Simple view" : "Advanced"}
+            </button>
+          )}
           <span className="count">{view.length} markets · {label(sort.key)} {sort.dir < 0 ? "↓" : "↑"}</span>
         </div>
         <div className="search-wrap">
@@ -201,13 +207,29 @@ const symCell = (r) => (
 );
 const vsCexCell = (r) =>
   r.vsCex == null ? <span className="flat">—</span> : <span className={cls(r.vsCex)}>{signedPct(r.vsCex / 100, 1)}</span>;
+// plain-language "who collects funding right now"
+const paysCell = (r) =>
+  r.funding > 0 ? <span className="pos">shorts</span> : r.funding < 0 ? <span className="neg">longs</span> : <span className="flat">—</span>;
+const aprCell = (r) => <Pill v={r.funding} text={signedPct(r.apr / 100, 1)} big />;
 
-const BASE_COLS = [
+// Default: the six columns a funding farmer actually scans, plain-worded.
+const SIMPLE_COLS = [
   { key: "coin", label: "Market", align: "left", fmt: symCell },
-  { key: "mark", label: "Mark", w: "104px", hideSm: true, fmt: (r) => price(r.mark) },
+  { key: "mark", label: "Price", w: "112px", hideSm: true, fmt: (r) => price(r.mark) },
+  { key: "apr", label: "Funding / yr", w: "128px", fmt: aprCell },
+  { key: "pays", label: "Pays", w: "92px", fmt: paysCell },
+  { key: "openInterest", label: "Liquidity", w: "108px", hideSm: true, fmt: (r) => usdc(r.openInterest) },
+  { key: "dayVolume", label: "24h Vol", w: "104px", hide: true, fmt: (r) => usdc(r.dayVolume) },
+];
+
+// Advanced: the full pro view for people who want the granular funding data.
+const ADV_COLS = [
+  { key: "coin", label: "Market", align: "left", fmt: symCell },
+  { key: "mark", label: "Price", w: "104px", hideSm: true, fmt: (r) => price(r.mark) },
   { key: "change24h", label: "24h", w: "88px", hideSm: true, fmt: (r) => <span className={cls(r.change24h)}>{signedPct(r.change24h)}</span> },
   { key: "funding", label: "Funding 1h", w: "104px", hideSm: true, fmt: (r) => <Pill v={r.funding} text={pct(r.funding, 4)} /> },
-  { key: "apr", label: "Funding APR", w: "116px", fmt: (r) => <Pill v={r.funding} text={signedPct(r.apr / 100, 1)} big /> },
+  { key: "apr", label: "Funding / yr", w: "120px", fmt: aprCell },
+  { key: "pays", label: "Pays", w: "88px", hideSm: true, fmt: paysCell },
   { key: "vsCex", label: "vs CEX", w: "96px", fmt: vsCexCell },
   { key: "premium", label: "Premium", w: "96px", hide: true, fmt: (r) => <span className={cls(r.premium)}>{bps(r.premium)}</span> },
   { key: "openInterest", label: "OI", w: "92px", hide: true, fmt: (r) => usdc(r.openInterest) },
@@ -245,9 +267,9 @@ function StabilityMini({ v }) {
   );
 }
 
-const sortKey = (k) => (k === "quality" ? "qscore" : k);
+const sortKey = (k) => (k === "quality" ? "qscore" : k === "pays" ? "funding" : k);
 const label = (k) =>
-  ({ apr: "funding APR", quality: "quality", coin: "market", vsCex: "vs CEX", posPct: "30d +ve", stability: "stability" }[k] || k);
+  ({ apr: "funding / yr", quality: "quality", coin: "market", vsCex: "vs CEX", posPct: "30d +ve", stability: "stability", pays: "who's paid", openInterest: "liquidity", dayVolume: "volume", mark: "price" }[k] || k);
 
 function Cell({ k, v, foot, accent }) {
   return (
