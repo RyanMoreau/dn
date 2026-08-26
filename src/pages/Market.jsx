@@ -7,6 +7,7 @@ import { fundingApr, signedPct, pct, bps, compact, price, num } from "../lib/for
 import { cexComparison, fundingStats, qualityScore } from "../lib/basis.js";
 import { enrichWindows } from "../lib/funding-windows.js";
 import { usePersistedState } from "../lib/persist.js";
+import { useVisiblePolling } from "../lib/usePolling.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import DataTable from "../components/DataTable.jsx";
 import MarketFinder from "../components/MarketFinder.jsx";
@@ -47,16 +48,13 @@ export default function Market() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
-    let live = true;
-    const load = () =>
+  useVisiblePolling(
+    () =>
       Promise.all([getMarkets(), getPredictedFundings().catch(() => null)])
-        .then(([m, p]) => { if (!live) return; setRows(m); if (p) setPred(p); setErr(null); setRefreshTick((x) => x + 1); })
-        .catch((e) => live && setErr(e.message));
-    load();
-    const t = setInterval(load, 12000);
-    return () => { live = false; clearInterval(t); };
-  }, []);
+        .then(([m, p]) => { setRows(m); if (p) setPred(p); setErr(null); setRefreshTick((x) => x + 1); })
+        .catch((e) => setErr(e.message)),
+    12000
+  );
 
   const enriched = useMemo(() => {
     if (!rows) return [];

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getMarkets } from "../lib/hyperliquid.js";
+import { useVisiblePolling } from "../lib/usePolling.js";
 import { fundingApr } from "../lib/format.js";
 
 // Top-rail marquee of STRATEGY metrics, not price action. For a funding
@@ -10,21 +11,17 @@ const WATCH = ["BTC", "ETH", "SOL", "HYPE", "BNB", "AVAX", "ARB", "DOGE"];
 export default function Ticker() {
   const [rows, setRows] = useState([]);
   const [med, setMed] = useState(null);
-  useEffect(() => {
-    let live = true;
-    const load = () =>
+  useVisiblePolling(
+    () =>
       getMarkets()
         .then((m) => {
-          if (!live) return;
           setRows(m.filter((x) => WATCH.includes(x.coin)));
           const aprs = m.map((x) => fundingApr(x.funding)).sort((a, b) => a - b);
           setMed(aprs[Math.floor(aprs.length / 2)]);
         })
-        .catch(() => {});
-    load();
-    const t = setInterval(load, 15000);
-    return () => { live = false; clearInterval(t); };
-  }, []);
+        .catch(() => {}),
+    15000
+  );
 
   if (!rows.length) return <span className="tick" style={{ color: "var(--ink-3)" }}>connecting to hyperliquid…</span>;
 

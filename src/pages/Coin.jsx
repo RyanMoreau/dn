@@ -5,6 +5,7 @@ import { getMarkets, getFundingHistory, getBook, getPredictedFundings } from "..
 import { resolveLinks } from "../lib/coingecko.js";
 import { fundingApr, signedPct, pct, bps, price, compact, usd, num } from "../lib/format.js";
 import { fundingStats, breakeven, fundingWindows } from "../lib/basis.js";
+import { useVisiblePolling } from "../lib/usePolling.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import SizeCalculator from "../components/SizeCalculator.jsx";
 import VenueFunding from "../components/VenueFunding.jsx";
@@ -18,6 +19,7 @@ export default function Coin() {
   const [links, setLinks] = useState(null);
   const [err, setErr] = useState(null);
 
+  // one-shot loads on coin change
   useEffect(() => {
     let live = true;
     setMkt(null); setFunding(null); setBook(null); setVenues(null); setLinks(null); setErr(null);
@@ -25,11 +27,11 @@ export default function Coin() {
     getMarkets().then((m) => live && setMkt(m.find((x) => x.coin === coin) || null)).catch((e) => setErr(e.message));
     getFundingHistory(coin).then((f) => live && setFunding(f)).catch((e) => setErr(e.message));
     getPredictedFundings().then((m) => live && setVenues(m.get(coin) || [])).catch(() => {});
-    const loadBook = () => getBook(coin).then((b) => live && setBook(b)).catch(() => {});
-    loadBook();
-    const t = setInterval(loadBook, 4000);
-    return () => { live = false; clearInterval(t); };
+    return () => { live = false; };
   }, [coin]);
+
+  // live order book — polled only while the tab is visible
+  useVisiblePolling(() => getBook(coin).then(setBook).catch(() => {}), 4000, [coin]);
 
   const stats = funding ? fundingStats(funding) : null;
   const win = funding ? fundingWindows(funding) : null;
