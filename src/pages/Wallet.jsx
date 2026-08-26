@@ -34,7 +34,10 @@ export default function Wallet() {
     }
   }, [analysis, fundingMap]);
 
-  const sortedTop = top ? [...top].sort((a, b) => (a[topSort.key] - b[topSort.key]) * topSort.dir) : [];
+  const byWallet = analysis?.byWallet || {};
+  const enrichedTop = top ? top.map((w) => ({ ...w, positions: w.address in byWallet ? byWallet[w.address] : null })) : [];
+  const sv = (w) => { const v = w[topSort.key]; return v == null ? -Infinity : v; };
+  const sortedTop = [...enrichedTop].sort((a, b) => (sv(a) - sv(b)) * topSort.dir);
   const clickTopHead = (k) => setTopSort((s) => ({ key: k, dir: s.key === k ? -s.dir : -1 }));
   const arrow = (k) => (topSort.key === k ? <span className="arr">{topSort.dir < 0 ? "▾" : "▴"}</span> : null);
 
@@ -168,6 +171,7 @@ export default function Wallet() {
                 <tr>
                   <th style={{ textAlign: "left" }}>#</th>
                   <th style={{ textAlign: "left" }}>Wallet</th>
+                  <th className={`col-hide-sm ${topSort.key === "positions" ? "sorted" : ""}`} onClick={() => clickTopHead("positions")}>Positions{arrow("positions")}</th>
                   <th className={topSort.key === "av" ? "sorted" : ""} onClick={() => clickTopHead("av")}>Account value{arrow("av")}</th>
                   <th className={`col-hide-sm ${topSort.key === "pnlDay" ? "sorted" : ""}`} onClick={() => clickTopHead("pnlDay")}>24h PnL{arrow("pnlDay")}</th>
                 </tr>
@@ -180,6 +184,7 @@ export default function Wallet() {
                       <span className="nm">{w.name || shortAddr(w.address)}</span>
                       {w.name && <span className="lev"> {shortAddr(w.address)}</span>}
                     </td>
+                    <td className={`num col-hide-sm ${w.positions ? "acid" : "flat"}`}>{w.positions == null ? "—" : w.positions}</td>
                     <td className="num">{usd(w.av, 0)}</td>
                     <td className={`num col-hide-sm ${w.pnlDay >= 0 ? "pos" : "neg"}`}>{usd(w.pnlDay, 0)}</td>
                   </tr>

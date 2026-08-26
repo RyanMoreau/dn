@@ -3,7 +3,7 @@ import { getPerpPositions } from "./hyperliquid.js";
 // Aggregate the top wallets' perp positions into positioning sentiment:
 // long/short skew, most-held coins, net crowd bias per coin. Throttled +
 // cached (1h) so it doesn't spam the API.
-const KEY = "mb:topAnalysis";
+const KEY = "mb:topAnalysis2"; // v2: includes per-wallet position counts
 const TTL = 60 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,6 +21,7 @@ export async function analyzeTop(wallets, { onProgress, signal } = {}) {
 
   const addrs = wallets.map((w) => w.address);
   const per = new Map();
+  const byWallet = {}; // address -> open position count
   let longN = 0, shortN = 0, withPos = 0, done = 0, i = 0;
   const LIMIT = 5;
 
@@ -30,6 +31,7 @@ export async function analyzeTop(wallets, { onProgress, signal } = {}) {
       const a = addrs[i++];
       let pos = [];
       try { pos = await getPerpPositions(a); } catch { /* skip */ }
+      byWallet[a] = pos.length;
       if (pos.length) withPos++;
       for (const p of pos) {
         const e = per.get(p.coin) || { coin: p.coin, holders: 0, longCount: 0, shortCount: 0, longN: 0, shortN: 0 };
@@ -58,6 +60,7 @@ export async function analyzeTop(wallets, { onProgress, signal } = {}) {
     totalN,
     mostHeld: mostHeld ? { coin: mostHeld.coin, holders: mostHeld.holders } : null,
     coins,
+    byWallet,
   };
   try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), v })); } catch { /* ignore */ }
   return v;
