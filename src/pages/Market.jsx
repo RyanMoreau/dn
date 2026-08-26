@@ -263,6 +263,7 @@ const ADV_COLS = [
   { key: "vsCex", label: "vs CEX", w: "92px", hideSm: true, fmt: vsCexCell },
   { key: "premium", label: "Premium", w: "92px", hide: true, fmt: (r) => <span className={cls(r.premium)}>{bps(r.premium)}</span> },
   { key: "openInterest", label: "Liquidity", w: "100px", hide: true, fmt: (r) => usdc(r.openInterest) },
+  { key: "dayVolume", label: "24h Vol", w: "100px", hide: true, fmt: (r) => usdc(r.dayVolume) },
 ];
 
 const SCREEN_COLS = [
@@ -271,6 +272,7 @@ const SCREEN_COLS = [
   { key: "posPct", label: "30d +ve", w: "96px", hideSm: true, fmt: (r) => (r.posPct == null ? "—" : <span className={r.posPct >= 60 ? "pos" : r.posPct < 40 ? "neg" : ""}>{r.posPct.toFixed(0)}%</span>) },
   { key: "stability", label: "Stability", w: "120px", hideSm: true, fmt: (r) => <StabilityMini v={r.stability} /> },
   { key: "vsCex", label: "vs CEX", w: "96px", hideSm: true, fmt: vsCexCell },
+  { key: "dayVolume", label: "24h Vol", w: "100px", hideSm: true, fmt: (r) => usdc(r.dayVolume) },
   { key: "quality", label: "Quality", w: "96px", fmt: (r) => (r.qscore == null ? "—" : <span className="acid">{Math.max(0, r.qscore).toFixed(0)}</span>) },
 ];
 
