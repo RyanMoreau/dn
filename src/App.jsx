@@ -54,8 +54,7 @@ function Footer() {
           <a href="https://github.com/RyanMoreau/monnbot">MONNBOT</a> · delta-neutral funding & basis terminal
         </span>
         <span>
-          Read-only · non-custodial · data:{" "}
-          <a href="https://hyperliquid.xyz" target="_blank" rel="noreferrer">Hyperliquid</a> + dYdX
+          Read-only · non-custodial · not financial advice
         </span>
       </div>
     </div>

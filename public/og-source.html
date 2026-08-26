@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      * { margin: 0; box-sizing: border-box; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        background: #070809; color: #e8edf2; font-family: "IBM Plex Mono", monospace;
+        background-image:
+          radial-gradient(900px 520px at 84% -12%, rgba(201, 247, 93, 0.11), transparent 60%),
+          repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,0.013) 3px 4px);
+        padding: 66px 74px; position: relative;
+      }
+      .live { display: flex; align-items: center; gap: 11px; color: #c9f75d; font-size: 16px; letter-spacing: 0.22em; text-transform: uppercase; }
+      .live .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9f75d; box-shadow: 0 0 14px 2px #c9f75d; }
+      .mark { font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 124px; letter-spacing: 0.05em; margin-top: 64px; line-height: 1; }
+      .mark span { color: #c9f75d; }
+      .sub { font-size: 22px; letter-spacing: 0.16em; text-transform: uppercase; color: #aab3bd; margin-top: 12px; }
+      .tag { font-size: 27px; color: #e8edf2; margin-top: 44px; }
+      .tag b { color: #c9f75d; }
+      .chips { display: flex; gap: 16px; margin-top: 52px; }
+      .chip { border: 1px solid #23282f; background: #0d1014; padding: 16px 24px; }
+      .chip .k { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #6b7580; }
+      .chip .v { font-family: "Chakra Petch", sans-serif; font-weight: 600; font-size: 36px; margin-top: 6px; }
+      .chip .v.acid { color: #c9f75d; }
+      .foot { position: absolute; bottom: 58px; left: 74px; color: #444c55; font-size: 16px; letter-spacing: 0.06em; }
+    </style>
+  </head>
+  <body>
+    <div class="live"><span class="dot"></span> Live · funding terminal</div>
+    <div class="mark">MONN<span>·</span>BOT</div>
+    <div class="sub">Delta-neutral funding terminal</div>
+    <div class="tag">Farm funding rates across <b>Hyperliquid</b> + <b>dYdX</b>.</div>
+    <div class="chips">
+      <div class="chip"><div class="k">Median funding</div><div class="v acid">+11% APR</div></div>
+      <div class="chip"><div class="k">Top carry</div><div class="v acid">200%</div></div>
+      <div class="chip"><div class="k">Perp markets</div><div class="v">176</div></div>
+    </div>
+    <div class="foot">Read-only · non-custodial · not financial advice</div>
+  </body>
+</html>

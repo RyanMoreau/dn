@@ -4,6 +4,9 @@ import { getAccount, getUserFunding } from "../lib/hyperliquid.js";
 import { usd, price, signedPct, shortAddr, isAddress, compact } from "../lib/format.js";
 import { useWallets, requestAddress } from "../lib/wallets.js";
 
+// Hyperliquid's HLP vault — canonical, always resolvable, a safe example to click.
+const HLP_VAULT = "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303";
+
 export default function Wallet() {
   const { address } = useParams();
   const nav = useNavigate();
@@ -97,7 +100,14 @@ export default function Wallet() {
       {!address && !loading && (
         <div className="empty">
           <div className="lg">Enter an address to inspect its book</div>
-          <div>Try a whale, a vault, or connect your own wallet. Everything here is read-only.</div>
+          <div>Paste any Hyperliquid address or connect your wallet — everything here is read-only.</div>
+          <button
+            className="btn"
+            style={{ marginTop: 18 }}
+            onClick={() => { setInput(HLP_VAULT); nav(`/wallet/${HLP_VAULT}`); }}
+          >
+            Try the HLP vault →
+          </button>
         </div>
       )}
 
