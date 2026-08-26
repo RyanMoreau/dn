@@ -4,8 +4,9 @@ import { getAccount, getUserFunding } from "../lib/hyperliquid.js";
 import { usd, price, signedPct, shortAddr, isAddress, compact } from "../lib/format.js";
 import { useWallets, requestAddress } from "../lib/wallets.js";
 
-// Hyperliquid's HLP vault — canonical, always resolvable, a safe example to click.
-const HLP_VAULT = "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303";
+// A large market-maker book (positions in ~every market) — a persistent
+// example that actually shows an open book, unlike the HLP vault which sits flat.
+const EXAMPLE_ADDR = "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00";
 
 export default function Wallet() {
   const { address } = useParams();
@@ -104,9 +105,9 @@ export default function Wallet() {
           <button
             className="btn"
             style={{ marginTop: 18 }}
-            onClick={() => { setInput(HLP_VAULT); nav(`/wallet/${HLP_VAULT}`); }}
+            onClick={() => { setInput(EXAMPLE_ADDR); nav(`/wallet/${EXAMPLE_ADDR}`); }}
           >
-            Try the HLP vault →
+            Try an example book →
           </button>
         </div>
       )}
