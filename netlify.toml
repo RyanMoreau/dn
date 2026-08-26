@@ -1,0 +1,11 @@
+# Static SPA. No backend, no secrets — the browser talks straight to
+# Hyperliquid's public API. Deploy: `netlify deploy --prod` or connect the repo.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# SPA fallback so /coin/BTC and /wallet deep-links resolve.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
