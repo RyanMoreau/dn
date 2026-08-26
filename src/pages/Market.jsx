@@ -5,11 +5,13 @@ const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(naviga
 import { getMarkets, getPredictedFundings, getFundingHistory } from "../lib/hyperliquid.js";
 import { fundingApr, signedPct, pct, bps, compact, price, num } from "../lib/format.js";
 import { cexComparison, fundingStats, qualityScore } from "../lib/basis.js";
+import { enrichWindows } from "../lib/funding-windows.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import DataTable from "../components/DataTable.jsx";
 import MarketFinder from "../components/MarketFinder.jsx";
 
 const SCREEN_TOP_N = 30;
+const FW_TOP = 40; // trailing-funding enrichment cap (rate-limit friendly)
 
 export default function Market() {
   const [rows, setRows] = useState(null);
@@ -22,6 +24,8 @@ export default function Market() {
   const [screening, setScreening] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [advanced, setAdvanced] = useState(false);
+  const [windows, setWindows] = useState(new Map());
+  const [fwLoading, setFwLoading] = useState(false);
   const searchRef = useRef(null);
   const nav = useNavigate();
 
@@ -58,6 +62,7 @@ export default function Market() {
     return rows.map((r) => {
       const cmp = pred ? cexComparison(pred.get(r.coin)) : null;
       const qy = quality.get(r.coin);
+      const w = windows.get(r.coin);
       const apr = fundingApr(r.funding);
       return {
         ...r,
@@ -65,11 +70,31 @@ export default function Market() {
         vsCex: cmp ? cmp.spread : null,
         posPct: qy ? qy.posPct : null,
         stability: qy ? qy.stability : null,
+        h4: w ? w.h4 : null,
+        h24: w ? w.h24 : null,
+        d7: w ? w.d7 : null,
         // blended so a live sign-flip demotes it (see basis.qualityScore)
         qscore: qy ? qualityScore({ currentApr: apr, meanApr: qy.meanApr, posPct: qy.posPct, stability: qy.stability }) : null,
       };
     });
-  }, [rows, pred, quality]);
+  }, [rows, pred, quality, windows]);
+
+  // Lazily fetch trailing-funding windows (4h/24h/7d) for the Advanced view,
+  // highest-funding markets first, concurrency-limited + cached.
+  useEffect(() => {
+    if (!advanced || screen || !rows) return;
+    const order = [...enriched].sort((a, b) => Math.abs(b.apr) - Math.abs(a.apr)).slice(0, FW_TOP).map((r) => r.coin);
+    const missing = order.filter((c) => !windows.has(c));
+    if (!missing.length) return;
+    const ctrl = { aborted: false };
+    setFwLoading(true);
+    enrichWindows(missing, (c, v) => {
+      if (ctrl.aborted || !v) return;
+      setWindows((prev) => { const n = new Map(prev); n.set(c, v); return n; });
+    }, { signal: ctrl }).then(() => !ctrl.aborted && setFwLoading(false));
+    return () => { ctrl.aborted = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [advanced, screen, rows]);
 
   // Stable-carry screen: lazily deep-enrich the top-N by |APR| with 30d stats.
   useEffect(() => {
@@ -157,9 +182,10 @@ export default function Market() {
         </div>
       </div>
 
-      {err && <div className="err">Feed error: {err}</div>}
+      {err && !rows && <div className="err">Feed error: {err}</div>}
       {!rows && !err && <div className="loading">loading feed</div>}
       {screen && screening && <div className="loading">scoring top {SCREEN_TOP_N} carries by 30d stability</div>}
+      {advanced && !screen && fwLoading && <div className="loading">loading 4h · 24h · 7d funding trend</div>}
 
       {rows && view.length > 0 && (
         <DataTable cols={cols} rows={view} sort={sort} onSort={clickHead} onRowClick={(r) => nav(`/coin/${r.coin}`)} height={620} rowH={40} />
@@ -181,12 +207,11 @@ export default function Market() {
 
       <p className="board-foot">
         {screen ? (
-          `Quality = blended funding (current + 30d mean) × %positive × stability, with a penalty if funding is currently negative — so a coin that just flipped won't rank as a "stable carry." Top ${SCREEN_TOP_N} by APR scored.`
+          <>Ranked by carry quality — steady, high, currently-positive funding scores best. Top {SCREEN_TOP_N} scored.</>
+        ) : advanced ? (
+          <><RefreshCountdown resetSignal={refreshTick} /> · 4h/24h/7d = trailing average funding (top {FW_TOP} by funding)</>
         ) : (
-          <>
-            Positive funding = shorts get paid. Short-perp / long-spot, delta-neutral, collecting the APR above. vs CEX = HL funding minus the richest of Binance/Bybit.{" "}
-            <RefreshCountdown resetSignal={refreshTick} />.
-          </>
+          <><RefreshCountdown resetSignal={refreshTick} /> · funding is annualized</>
         )}
       </p>
     </>
@@ -211,6 +236,8 @@ const vsCexCell = (r) =>
 const paysCell = (r) =>
   r.funding > 0 ? <span className="pos">shorts</span> : r.funding < 0 ? <span className="neg">longs</span> : <span className="flat">—</span>;
 const aprCell = (r) => <Pill v={r.funding} text={signedPct(r.apr / 100, 1)} big />;
+// trailing-funding cell: number once loaded, dim dash while pending / absent
+const fwCell = (v) => (v == null ? <span className="flat">·</span> : <span className={cls(v)}>{signedPct(v / 100, 0)}</span>);
 
 // Default: the six columns a funding farmer actually scans, plain-worded.
 const SIMPLE_COLS = [
@@ -222,18 +249,19 @@ const SIMPLE_COLS = [
   { key: "dayVolume", label: "24h Vol", w: "104px", hide: true, fmt: (r) => usdc(r.dayVolume) },
 ];
 
-// Advanced: the full pro view for people who want the granular funding data.
+// Advanced: funding-horizon view — current annualized plus the trailing
+// 4h/24h/7d averages (the trend), then the extra market data.
 const ADV_COLS = [
   { key: "coin", label: "Market", align: "left", fmt: symCell },
-  { key: "mark", label: "Price", w: "104px", hideSm: true, fmt: (r) => price(r.mark) },
-  { key: "change24h", label: "24h", w: "88px", hideSm: true, fmt: (r) => <span className={cls(r.change24h)}>{signedPct(r.change24h)}</span> },
-  { key: "funding", label: "Funding 1h", w: "104px", hideSm: true, fmt: (r) => <Pill v={r.funding} text={pct(r.funding, 4)} /> },
-  { key: "apr", label: "Funding / yr", w: "120px", fmt: aprCell },
-  { key: "pays", label: "Pays", w: "88px", hideSm: true, fmt: paysCell },
-  { key: "vsCex", label: "vs CEX", w: "96px", fmt: vsCexCell },
-  { key: "premium", label: "Premium", w: "96px", hide: true, fmt: (r) => <span className={cls(r.premium)}>{bps(r.premium)}</span> },
-  { key: "openInterest", label: "OI", w: "92px", hide: true, fmt: (r) => usdc(r.openInterest) },
-  { key: "dayVolume", label: "24h Vol", w: "100px", hide: true, fmt: (r) => usdc(r.dayVolume) },
+  { key: "mark", label: "Price", w: "100px", hide: true, fmt: (r) => price(r.mark) },
+  { key: "apr", label: "Funding / yr", w: "116px", fmt: aprCell },
+  { key: "h4", label: "4h", w: "78px", hideSm: true, fmt: (r) => fwCell(r.h4) },
+  { key: "h24", label: "24h", w: "78px", hideSm: true, fmt: (r) => fwCell(r.h24) },
+  { key: "d7", label: "7d", w: "78px", hideSm: true, fmt: (r) => fwCell(r.d7) },
+  { key: "pays", label: "Pays", w: "86px", fmt: paysCell },
+  { key: "vsCex", label: "vs CEX", w: "92px", hideSm: true, fmt: vsCexCell },
+  { key: "premium", label: "Premium", w: "92px", hide: true, fmt: (r) => <span className={cls(r.premium)}>{bps(r.premium)}</span> },
+  { key: "openInterest", label: "Liquidity", w: "100px", hide: true, fmt: (r) => usdc(r.openInterest) },
 ];
 
 const SCREEN_COLS = [
@@ -269,7 +297,7 @@ function StabilityMini({ v }) {
 
 const sortKey = (k) => (k === "quality" ? "qscore" : k === "pays" ? "funding" : k);
 const label = (k) =>
-  ({ apr: "funding / yr", quality: "quality", coin: "market", vsCex: "vs CEX", posPct: "30d +ve", stability: "stability", pays: "who's paid", openInterest: "liquidity", dayVolume: "volume", mark: "price" }[k] || k);
+  ({ apr: "funding / yr", quality: "quality", coin: "market", vsCex: "vs CEX", posPct: "30d +ve", stability: "stability", pays: "who's paid", openInterest: "liquidity", dayVolume: "volume", mark: "price", h4: "4h funding", h24: "24h funding", d7: "7d funding" }[k] || k);
 
 function Cell({ k, v, foot, accent }) {
   return (

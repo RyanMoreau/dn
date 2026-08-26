@@ -87,6 +87,21 @@ export function breakeven({ fundingPerInterval, intervalHours, takerFee = 0.0003
   return { cost, intervals, hours: intervals * intervalHours };
 }
 
+// Average realized funding over trailing windows, annualized % — the "is the
+// carry rising or fading" trend (4h / 24h / 7d), like old Monnbot's 1H/4H/1D.
+export function fundingWindows(history) {
+  if (!history || !history.length) return null;
+  const now = history[history.length - 1].time;
+  const avg = (hrs) => {
+    const cutoff = now - hrs * 3600;
+    const pts = history.filter((h) => h.time >= cutoff);
+    if (!pts.length) return null;
+    const mean = pts.reduce((s, h) => s + h.funding, 0) / pts.length;
+    return mean * YEAR_HOURS * 100;
+  };
+  return { h4: avg(4), h24: avg(24), d7: avg(24 * 7) };
+}
+
 // --- Funding stability from history ---------------------------------------
 export function fundingStats(history) {
   if (!history || !history.length) return null;

@@ -102,7 +102,8 @@ a { color: inherit; text-decoration: none; }
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
   background: var(--panel-2); border: 1px solid var(--line-2); color: var(--ink-1);
   padding: 7px 10px; font-size: 11px; letter-spacing: 0.01em; line-height: 1.45;
-  white-space: nowrap; z-index: 60; opacity: 0; visibility: hidden; transition: opacity 0.12s;
+  white-space: normal; width: max-content; max-width: min(240px, 66vw); text-align: left;
+  z-index: 60; opacity: 0; visibility: hidden; transition: opacity 0.12s;
   box-shadow: 0 12px 30px -10px #000; pointer-events: none; text-transform: none;
 }
 .tip:hover .tip-pop, .tip:focus .tip-pop,
@@ -317,7 +318,9 @@ tr.spacer td { box-shadow: none; padding: 0; }
 /* min-width:0 lets grid/flex cards shrink below their content (e.g. a chart
    canvas) instead of forcing horizontal overflow. */
 .card { border: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-width: 0; }
-.card .card-b { flex: 1; min-width: 0; overflow: hidden; }
+/* no overflow:hidden here — it was clipping tooltips. The chart clips itself
+   via .chart-mount instead. */
+.card .card-b { flex: 1; min-width: 0; }
 .card .card-h {
   display: flex; align-items: center; justify-content: space-between;
   padding: 11px 16px; border-bottom: 1px solid var(--line);

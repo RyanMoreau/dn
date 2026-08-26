@@ -5,7 +5,7 @@ import { getMarkets, getFundingHistory, getBook, getPredictedFundings } from "..
 import { getDydxMarkets, dydxKey } from "../lib/dydx.js";
 import { resolveLinks } from "../lib/coingecko.js";
 import { fundingApr, signedPct, pct, bps, price, compact, usd, num } from "../lib/format.js";
-import { fundingStats, breakeven } from "../lib/basis.js";
+import { fundingStats, breakeven, fundingWindows } from "../lib/basis.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import SizeCalculator from "../components/SizeCalculator.jsx";
 import VenueFunding from "../components/VenueFunding.jsx";
@@ -35,6 +35,8 @@ export default function Coin() {
   }, [coin]);
 
   const stats = funding ? fundingStats(funding) : null;
+  const win = funding ? fundingWindows(funding) : null;
+  const wfmt = (v) => (v == null ? "—" : signedPct(v / 100, 0));
   const be = mkt ? breakeven({ fundingPerInterval: mkt.funding, intervalHours: 1 }) : null;
   const extraVenues = dydx
     ? [{ venue: "dYdX", raw: "dydx", intervalHours: 1, apr: fundingApr(dydx.fundingHourly), nextFundingTime: null }]
@@ -91,7 +93,7 @@ export default function Coin() {
         <div className="card">
           <div className="card-h"><span>Size / Absorption</span><span>{book ? "LIVE" : ""}</span></div>
           <div className="card-b" style={{ padding: "14px 16px" }}>
-            <SizeCalculator coin={coin} book={book} />
+            <SizeCalculator coin={coin} book={book} defaultSide={mkt ? (mkt.funding >= 0 ? "sell" : "buy") : undefined} />
           </div>
         </div>
         <div className="card">
@@ -107,6 +109,7 @@ export default function Coin() {
         <div className="card">
           <div className="kv"><span className="k">Delta-neutral setup</span><span className="v">Short {coin}-PERP · long spot / hedge</span></div>
           <div className="kv"><span className="k">Current carry</span><span className="v acid">{mkt ? `${signedPct(fundingApr(mkt.funding) / 100, 1)} APR` : "—"}</span></div>
+          <div className="kv"><span className="k">Trailing avg</span><span className="v num">{win ? `4h ${wfmt(win.h4)} · 24h ${wfmt(win.h24)} · 7d ${wfmt(win.d7)}` : "—"}</span></div>
           <div className="kv"><span className="k">Paid</span><span className="v">Hourly · {mkt && mkt.funding >= 0 ? "shorts receive" : "longs receive"}</span></div>
           <div className="kv"><span className="k">Next funding</span><span className="v"><Countdown /></span></div>
           <div className="kv"><span className="k">Est. on $10,000</span><span className="v">{mkt ? `${usd((10000 * fundingApr(mkt.funding)) / 100, 0)} / yr` : "—"}</span></div>
