@@ -106,7 +106,7 @@ export default function Coin() {
       <div className="grid-2">
         <div className="card">
           <div className="kv"><span className="k">Delta-neutral setup</span><span className="v">Short {coin}-PERP · long spot / hedge</span></div>
-          <div className="kv"><span className="k">Current yield</span><span className="v acid">{mkt ? `${signedPct(fundingApr(mkt.funding) / 100, 1)} APR` : "—"}</span></div>
+          <div className="kv"><span className="k">Current carry</span><span className="v acid">{mkt ? `${signedPct(fundingApr(mkt.funding) / 100, 1)} APR` : "—"}</span></div>
           <div className="kv"><span className="k">Paid</span><span className="v">Hourly · {mkt && mkt.funding >= 0 ? "shorts receive" : "longs receive"}</span></div>
           <div className="kv"><span className="k">Next funding</span><span className="v"><Countdown /></span></div>
           <div className="kv"><span className="k">Est. on $10,000</span><span className="v">{mkt ? `${usd((10000 * fundingApr(mkt.funding)) / 100, 0)} / yr` : "—"}</span></div>

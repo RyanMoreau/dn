@@ -4,15 +4,10 @@ import Market from "./pages/Market.jsx";
 import Coin from "./pages/Coin.jsx";
 import Wallet from "./pages/Wallet.jsx";
 import Ticker from "./components/Ticker.jsx";
-import Sprout from "./components/Sprout.jsx";
-import FarmScene from "./components/FarmScene.jsx";
-import CowFollower from "./components/CowFollower.jsx";
 
 export default function App() {
   return (
     <div className="app">
-      <FarmScene />
-      <CowFollower />
       <div className="rail">
         <span className="live">
           <span className="dot" /> LIVE
@@ -26,9 +21,8 @@ export default function App() {
       <header className="head">
         <div className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <NavLink to="/" className="brand">
-            <Sprout size={22} className="brand-sprout" />
             <span className="mark">MONN<span>·</span>BOT</span>
-            <span className="sub">Funding Farm</span>
+            <span className="sub">Funding Terminal</span>
           </NavLink>
           <nav className="nav">
             <NavLink to="/" end className={({ isActive }) => (isActive ? "on" : "")}>Markets</NavLink>
@@ -57,10 +51,10 @@ function Footer() {
     <div className="wrap">
       <div className="foot-bar">
         <span>
-          <a href="https://github.com/RyanMoreau/monnbot">MONNBOT</a> · a funding farm for delta-neutral yield · revived from FTX days
+          <a href="https://github.com/RyanMoreau/monnbot">MONNBOT</a> · delta-neutral funding & basis terminal
         </span>
         <span>
-          Read-only · non-custodial · fields:{" "}
+          Read-only · non-custodial · data:{" "}
           <a href="https://hyperliquid.xyz" target="_blank" rel="noreferrer">Hyperliquid</a> + dYdX
         </span>
       </div>

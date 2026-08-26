@@ -8,7 +8,6 @@ import { cexComparison, fundingStats, qualityScore } from "../lib/basis.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import DataTable from "../components/DataTable.jsx";
 import MarketFinder from "../components/MarketFinder.jsx";
-import Sprout from "../components/Sprout.jsx";
 
 const SCREEN_TOP_N = 30;
 
@@ -121,20 +120,20 @@ export default function Market() {
   return (
     <>
       <div className="hero">
-        <Cell k="Crops" v={agg.count} foot="live perp markets" />
-        <Cell k="Median Yield" v={agg.medApr} accent foot="annualized, 1h basis" />
-        <Cell k="Ripest Crop" v={agg.topApr} accent foot={agg.topCoin} />
-        <Cell k="Field Size" v={agg.oi} foot="open interest, USD" />
+        <Cell k="Perp Markets" v={agg.count} foot="live on Hyperliquid" />
+        <Cell k="Median Funding APR" v={agg.medApr} accent foot="annualized, 1h basis" />
+        <Cell k="Top Carry" v={agg.topApr} accent foot={agg.topCoin} />
+        <Cell k="Aggregate OI" v={agg.oi} foot="open interest, USD" />
       </div>
 
-      <div className="eyebrow">Where To Plant</div>
+      <div className="eyebrow">Find A Market</div>
       <MarketFinder markets={enriched} onPick={(c) => nav(`/coin/${c}`)} />
 
-      <div className="eyebrow">{screen ? "Harvest-Ready Screen" : "The Fields"}</div>
+      <div className="eyebrow">{screen ? "Stable-Carry Screen" : "Funding Board"}</div>
       <div className="toolbar">
         <div className="toolbar-top">
           <button className={`btn ${screen ? "primary" : ""}`} onClick={toggleScreen}>
-            {screening ? "Sorting the harvest…" : screen ? "◈ Harvest view: on" : "◈ Harvest-ready screen"}
+            {screening ? "Screening…" : screen ? "◈ Screen: On" : "◈ Stable-carry screen"}
           </button>
           <span className="count">{view.length} markets · {label(sort.key)} {sort.dir < 0 ? "↓" : "↑"}</span>
         </div>
@@ -153,8 +152,8 @@ export default function Market() {
       </div>
 
       {err && <div className="err">Feed error: {err}</div>}
-      {!rows && !err && <div className="loading">tilling the fields</div>}
-      {screen && screening && <div className="loading">sizing up the {SCREEN_TOP_N} ripest crops</div>}
+      {!rows && !err && <div className="loading">loading feed</div>}
+      {screen && screening && <div className="loading">scoring top {SCREEN_TOP_N} carries by 30d stability</div>}
 
       {rows && view.length > 0 && (
         <DataTable cols={cols} rows={view} sort={sort} onSort={clickHead} onRowClick={(r) => nav(`/coin/${r.coin}`)} height={620} rowH={40} />
@@ -162,12 +161,12 @@ export default function Market() {
       {rows && view.length === 0 && !screening && (
         <div className="tbl-wrap">
           <div className="empty nomatch">
-            <Sprout size={34} className="nomatch-sprout" />
-            <div className="lg">{q ? `Nothing growing under "${q}"` : "This field's bare"}</div>
-            <div>{q ? `No market ticker contains "${q.toUpperCase()}".` : "Try turning off the harvest view or adjusting filters."}</div>
+            <div className="nomatch-x">⊘</div>
+            <div className="lg">{q ? `Nothing matched "${q}"` : "No markets to show"}</div>
+            <div>{q ? `No market ticker contains "${q.toUpperCase()}".` : "Try turning off the screen or adjusting filters."}</div>
             {(q || screen) && (
               <button className="btn" style={{ marginTop: 18 }} onClick={() => { setQ(""); if (screen) toggleScreen(); }}>
-                {q ? "Clear search" : "Back to the fields"}
+                {q ? "Clear search" : "Exit screen"}
               </button>
             )}
           </div>
@@ -176,10 +175,10 @@ export default function Market() {
 
       <p className="board-foot">
         {screen ? (
-          `Quality = blended funding (current + 30d mean) × %positive × stability, with a penalty if funding is currently negative — a crop that just went sour won't rank as "ripe & steady." Top ${SCREEN_TOP_N} by yield scored. Sprout marks the ripest.`
+          `Quality = blended funding (current + 30d mean) × %positive × stability, with a penalty if funding is currently negative — so a coin that just flipped won't rank as a "stable carry." Top ${SCREEN_TOP_N} by APR scored.`
         ) : (
           <>
-            Positive funding = the crop pays you. Short-perp / long-spot, delta-neutral, harvest the APR above. vs CEX = HL funding minus the richest of Binance/Bybit. Sprout = high yield.{" "}
+            Positive funding = shorts get paid. Short-perp / long-spot, delta-neutral, collecting the APR above. vs CEX = HL funding minus the richest of Binance/Bybit.{" "}
             <RefreshCountdown resetSignal={refreshTick} />.
           </>
         )}
@@ -197,7 +196,6 @@ const symCell = (r) => (
   <div className="sym">
     <CoinIcon coin={r.coin} />
     <span className="nm">{r.coin}</span>
-    {r.apr >= 30 && <Sprout size={13} className="ripe" title="Ripe — high funding yield" />}
     <span className="lev">{r.maxLeverage}×</span>
   </div>
 );

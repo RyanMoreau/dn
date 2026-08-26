@@ -23,12 +23,6 @@
 
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --display: "Chakra Petch", var(--mono);
-  --farm: "Rye", var(--display);
-
-  /* farm palette (night field) */
-  --wheat: #e3c05a;
-  --barn: #7a2f2a;
-  --grass: #1b3121;
 
   --row-h: 40px;
   --glow: 0 0 0 1px rgba(201, 247, 93, 0.4), 0 0 22px -6px rgba(201, 247, 93, 0.5);
@@ -130,42 +124,9 @@ a { color: inherit; text-decoration: none; }
 }
 .brand .mark span { color: var(--acid); }
 .brand .sub {
-  font-family: var(--farm); font-size: 13px; letter-spacing: 0.01em;
-  color: var(--wheat); transform: translateY(1px);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ink-2);
 }
-.brand-sprout { color: var(--acid); filter: drop-shadow(0 0 6px rgba(201, 247, 93, 0.4)); }
-
-/* ---------- farm scene + cow ---------- */
-.app { padding-bottom: 150px; }
-.head { position: relative; z-index: 2; }
-.app > .wrap { position: relative; z-index: 2; }
-
-.farm-scene {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 150px;
-  z-index: 0; pointer-events: none;
-  mask-image: linear-gradient(to top, #000 72%, transparent);
-  -webkit-mask-image: linear-gradient(to top, #000 72%, transparent);
-}
-.farm-scene .hills { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.farm-props { position: absolute; inset: 0; }
-.farm-props span {
-  position: absolute; line-height: 1; user-select: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
-}
-
-.cow-follower {
-  position: fixed; top: 0; left: 0; z-index: 40; pointer-events: none; will-change: transform;
-}
-.cow-emoji {
-  display: block; font-size: 34px; line-height: 1; user-select: none;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
-  animation: cow-bob 0.42s ease-in-out infinite;
-}
-@keyframes cow-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
-
-/* "ripe crop" marker on high-yield rows */
-.sprout.ripe { color: var(--acid); vertical-align: middle; filter: drop-shadow(0 0 4px rgba(201, 247, 93, 0.5)); }
-.nomatch-sprout { color: var(--ink-3); margin-bottom: 12px; opacity: 0.7; }
 .nav { display: flex; gap: 4px; }
 .nav a {
   padding: 7px 14px; font-size: 12px; letter-spacing: 0.06em;

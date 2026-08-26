@@ -30,7 +30,7 @@ export default function Ticker() {
 
   const lead = med != null ? (
     <span className="tick" key="med">
-      <b>FIELD YIELD</b>{" "}
+      <b>MEDIAN CARRY</b>{" "}
       <span className={med >= 0 ? "pos" : "neg"}>{med >= 0 ? "+" : ""}{med.toFixed(1)}% APR</span>
     </span>
   ) : null;

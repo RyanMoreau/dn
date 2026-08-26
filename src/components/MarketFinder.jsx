@@ -64,8 +64,8 @@ export default function MarketFinder({ markets, onPick }) {
   return (
     <div className="finder card">
       <div className="card-h">
-        <span>Plot Finder</span>
-        <span className="acid">SIZED TO YOUR PLOT</span>
+        <span>Market Finder</span>
+        <span className="acid">SIZE-AWARE</span>
       </div>
       <div className="finder-controls">
         <div className="seg">
@@ -84,7 +84,7 @@ export default function MarketFinder({ markets, onPick }) {
             ))}
           </div>
         </div>
-        <button className="btn primary" onClick={run} disabled={busy}>{busy ? "Scouting the soil…" : "Scout fields"}</button>
+        <button className="btn primary" onClick={run} disabled={busy}>{busy ? "Walking books…" : "Find markets"}</button>
       </div>
       <div className="presets" style={{ padding: "0 16px 14px" }}>
         {PRESETS.map((p) => (
@@ -96,12 +96,12 @@ export default function MarketFinder({ markets, onPick }) {
         <div className="finder-results">
           {results.ranked.length === 0 ? (
             <div className="empty" style={{ padding: "24px" }}>
-              No {results.dir} plot can take {usd(results.size, 0)} under that slippage. Loosen the budget or plant less.
+              No {results.dir} market takes {usd(results.size, 0)} under that slippage. Loosen the budget or size down.
             </div>
           ) : (
             <>
               <div className="finder-row finder-head">
-                <span>Best plots to farm {usd(results.size, 0)} ({results.dir})</span>
+                <span>Best {results.dir} for {usd(results.size, 0)}</span>
                 <span>Funding APR</span>
                 <span className="col-hide-sm">Your fill</span>
                 <span className="col-hide-sm">Slippage</span>
