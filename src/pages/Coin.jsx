@@ -37,7 +37,16 @@ export default function Coin() {
   const stats = funding ? fundingStats(funding) : null;
   const win = funding ? fundingWindows(funding) : null;
   const wfmt = (v) => (v == null ? "—" : signedPct(v / 100, 0));
-  const be = mkt ? breakeven({ fundingPerInterval: mkt.funding, intervalHours: 1 }) : null;
+  // Which way to actually trade: positive funding pays shorts (short the perp),
+  // negative pays longs (long the perp). Getting this backwards is the costly
+  // mistake, so the card computes it and colors it (short=red, long=green,
+  // matching the size-calculator toggle).
+  const isShort = mkt ? mkt.funding >= 0 : true;
+  const dirWord = isShort ? "Short" : "Long";
+  const hedgeWord = isShort ? "long spot" : "short spot";
+  const dirClass = isShort ? "neg" : "pos";
+  const collectApr = mkt ? Math.abs(fundingApr(mkt.funding)) : 0;
+  const be = mkt ? breakeven({ fundingPerInterval: Math.abs(mkt.funding), intervalHours: 1 }) : null;
   const extraVenues = dydx
     ? [{ venue: "dYdX", raw: "dydx", intervalHours: 1, apr: fundingApr(dydx.fundingHourly), nextFundingTime: null }]
     : [];
@@ -50,6 +59,7 @@ export default function Coin() {
           <Link to="/" className="btn" style={{ padding: "8px 12px" }}>← Board</Link>
           <div className="coin-meta">
             {mkt && <span className="lev">{mkt.maxLeverage}× max</span>}
+            <a className="link-btn trade" href={`https://app.hyperliquid.xyz/trade/${coin}`} target="_blank" rel="noreferrer">Trade on Hyperliquid ↗</a>
             {links?.website && <a className="link-btn" href={links.website} target="_blank" rel="noreferrer">Website ↗</a>}
             {links?.whitepaper && <a className="link-btn" href={links.whitepaper} target="_blank" rel="noreferrer">Docs ↗</a>}
             {links?.cg && <a className="link-btn subtle" href={links.cg} target="_blank" rel="noreferrer">CoinGecko ↗</a>}
@@ -107,12 +117,12 @@ export default function Coin() {
       <div className="eyebrow">The Harvest</div>
       <div className="grid-2">
         <div className="card">
-          <div className="kv"><span className="k">Delta-neutral setup</span><span className="v">Short {coin}-PERP · long spot / hedge</span></div>
-          <div className="kv"><span className="k">Current carry</span><span className="v acid">{mkt ? `${signedPct(fundingApr(mkt.funding) / 100, 1)} APR` : "—"}</span></div>
-          <div className="kv"><span className="k">Trailing avg</span><span className="v num">{win ? `4h ${wfmt(win.h4)} · 24h ${wfmt(win.h24)} · 7d ${wfmt(win.d7)}` : "—"}</span></div>
+          <div className="kv"><span className="k">Do this trade</span><span className="v"><span className={`pill ${dirClass}`}>{dirWord.toUpperCase()}</span> {coin}-PERP · {hedgeWord} / hedge</span></div>
+          <div className="kv"><span className="k">You collect</span><span className="v acid">{mkt ? `+${collectApr.toFixed(1)}% APR` : "—"}</span></div>
+          <div className="kv"><span className="k">Funding trend</span><span className="v num">{win ? `4h ${wfmt(win.h4)} · 24h ${wfmt(win.h24)} · 7d ${wfmt(win.d7)}` : "—"}</span></div>
           <div className="kv"><span className="k">Paid</span><span className="v">Hourly · {mkt && mkt.funding >= 0 ? "shorts receive" : "longs receive"}</span></div>
           <div className="kv"><span className="k">Next funding</span><span className="v"><Countdown /></span></div>
-          <div className="kv"><span className="k">Est. on $10,000</span><span className="v">{mkt ? `${usd((10000 * fundingApr(mkt.funding)) / 100, 0)} / yr` : "—"}</span></div>
+          <div className="kv"><span className="k">Est. on $10,000</span><span className="v pos">{mkt ? `+${usd((10000 * collectApr) / 100, 0)} / yr` : "—"}</span></div>
         </div>
         <div className="card">
           <div className="kv"><span className="k">Fee break-even</span>

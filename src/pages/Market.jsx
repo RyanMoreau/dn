@@ -6,6 +6,7 @@ import { getMarkets, getPredictedFundings, getFundingHistory } from "../lib/hype
 import { fundingApr, signedPct, pct, bps, compact, price, num } from "../lib/format.js";
 import { cexComparison, fundingStats, qualityScore } from "../lib/basis.js";
 import { enrichWindows } from "../lib/funding-windows.js";
+import { usePersistedState } from "../lib/persist.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import DataTable from "../components/DataTable.jsx";
 import MarketFinder from "../components/MarketFinder.jsx";
@@ -18,12 +19,12 @@ export default function Market() {
   const [pred, setPred] = useState(null);
   const [err, setErr] = useState(null);
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState({ key: "apr", dir: -1 });
-  const [screen, setScreen] = useState(false);
+  const [sort, setSort] = usePersistedState("mb:sort", { key: "apr", dir: -1 });
+  const [screen, setScreen] = usePersistedState("mb:screen", false);
   const [quality, setQuality] = useState(new Map());
   const [screening, setScreening] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = usePersistedState("mb:advanced", false);
   const [windows, setWindows] = useState(new Map());
   const [fwLoading, setFwLoading] = useState(false);
   const searchRef = useRef(null);

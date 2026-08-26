@@ -1,10 +1,10 @@
 import { venueFunding } from "../lib/basis.js";
 import { signedPct } from "../lib/format.js";
 
-// Cross-venue funding, annualized so different cadences compare. The spread
-// between the best-paying short venue and cheapest long venue is the
-// cross-exchange funding arb. `extra` merges in venues sourced outside HL's
-// predictedFundings (e.g. dYdX).
+// Each exchange's funding for this coin, annualized so they compare. Highest =
+// short there, lowest = long there; the gap is what a delta-neutral trade
+// across the two nets. `extra` merges in venues outside HL's predictedFundings
+// (e.g. dYdX).
 export default function VenueFunding({ entry, extra = [] }) {
   const rows = [...venueFunding(entry), ...extra].sort((a, b) => b.apr - a.apr);
   if (!rows.length) return <div className="loading">loading venues</div>;
@@ -12,30 +12,31 @@ export default function VenueFunding({ entry, extra = [] }) {
   const best = rows[0];
   const worst = rows[rows.length - 1];
   const spread = best.apr - worst.apr;
+  const many = rows.length > 1;
 
   return (
     <div>
+      <p className="venue-intro">
+        Each exchange's funding for this coin, per year. Short where it's highest, long where it's lowest — you pocket the gap.
+      </p>
       {rows.map((v, i) => (
         <div className="venue-row" key={v.raw}>
           <span className="venue-name">
-            {i === 0 && <span className="crown">▲</span>}
             {v.venue}
+            {many && i === 0 && <span className="tag short">short here</span>}
+            {many && i === rows.length - 1 && <span className="tag long">long here</span>}
           </span>
           <span className="venue-int">{v.intervalHours}h</span>
-          <span className={`venue-apr ${v.apr > 0 ? "pos" : v.apr < 0 ? "neg" : "flat"}`}>
-            {signedPct(v.apr / 100, 1)}
-          </span>
+          <span className={`venue-apr ${v.apr > 0 ? "pos" : v.apr < 0 ? "neg" : "flat"}`}>{signedPct(v.apr / 100, 1)}</span>
         </div>
       ))}
-      {rows.length > 1 && (
+      {many && (
         <div className="venue-spread">
-          <span className="k">Cross-venue spread</span>
-          <span className="v acid">{spread.toFixed(1)}% APR</span>
+          <span className="k">Short {best.venue}, long {worst.venue}</span>
+          <span className="v acid">nets +{spread.toFixed(1)}%/yr</span>
         </div>
       )}
-      <p className="calc-foot">
-        Short where funding is highest ({best.venue}), long/hedge where it's lowest ({worst.venue}). All annualized by each venue's own interval.
-      </p>
+      <p className="calc-foot">Positive funding pays shorts; negative pays longs. All annualized by each venue's own interval.</p>
     </div>
   );
 }

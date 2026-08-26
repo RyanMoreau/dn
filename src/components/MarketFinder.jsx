@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getBook } from "../lib/hyperliquid.js";
 import { absorb } from "../lib/basis.js";
 import { fundingApr, signedPct, price, compact, usd, num } from "../lib/format.js";
+import { usePersistedState } from "../lib/persist.js";
 import CoinIcon from "./CoinIcon.jsx";
 
 const PRESETS = [5000, 25000, 100000, 500000];
@@ -17,9 +18,9 @@ const SLIP_OPTS = [
 // liquidity (OI), then walks the real book on the top candidates so the
 // ranking reflects what YOUR size actually fills at — not just headline APR.
 export default function MarketFinder({ markets, onPick }) {
-  const [size, setSize] = useState(25000);
-  const [dir, setDir] = useState("short"); // short = collect positive funding
-  const [slip, setSlip] = useState(25);
+  const [size, setSize] = usePersistedState("mb:finderSize", 25000);
+  const [dir, setDir] = usePersistedState("mb:finderDir", "short"); // short = collect positive funding
+  const [slip, setSlip] = usePersistedState("mb:finderSlip", 25);
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
 
