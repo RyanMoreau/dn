@@ -3,10 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { getAccount, getUserFunding } from "../lib/hyperliquid.js";
 import { usd, price, signedPct, shortAddr, isAddress, compact } from "../lib/format.js";
 import { useWallets, requestAddress } from "../lib/wallets.js";
-
-// A large market-maker book (positions in ~every market) — a persistent
-// example that actually shows an open book, unlike the HLP vault which sits flat.
-const EXAMPLE_ADDR = "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00";
+import { getTopWallets } from "../lib/leaderboard.js";
 
 export default function Wallet() {
   const { address } = useParams();
@@ -17,7 +14,19 @@ export default function Wallet() {
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [top, setTop] = useState(null);
+  const [topLoading, setTopLoading] = useState(false);
+  const [topErr, setTopErr] = useState(null);
   const wallets = useWallets();
+
+  const browseTop = () => {
+    if (top || topLoading) return;
+    setTopLoading(true); setTopErr(null);
+    getTopWallets(100)
+      .then((t) => setTop(t))
+      .catch(() => setTopErr("Couldn't load the leaderboard."))
+      .finally(() => setTopLoading(false));
+  };
 
   useEffect(() => {
     if (!address) { setData(null); return; }
@@ -98,18 +107,47 @@ export default function Wallet() {
       {err && <div className="err">{err}</div>}
       {loading && <div className="loading">reading chain state</div>}
 
-      {!address && !loading && (
+      {!address && !loading && !top && (
         <div className="empty">
           <div className="lg">Enter an address to inspect its book</div>
           <div>Paste any Hyperliquid address or connect your wallet — everything here is read-only.</div>
-          <button
-            className="btn"
-            style={{ marginTop: 18 }}
-            onClick={() => { setInput(EXAMPLE_ADDR); nav(`/wallet/${EXAMPLE_ADDR}`); }}
-          >
-            Try an example book →
+          <button className="btn" style={{ marginTop: 18 }} onClick={browseTop} disabled={topLoading}>
+            {topLoading ? "Loading leaderboard… (one-time)" : "Browse the top 100 wallets →"}
           </button>
+          {topErr && <div className="err" style={{ marginTop: 12 }}>{topErr}</div>}
         </div>
+      )}
+
+      {!address && top && (
+        <>
+          <div className="eyebrow">Top 100 Wallets · by account value</div>
+          <div className="tbl-wrap" style={{ maxHeight: 560, overflowY: "auto" }}>
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left" }}>#</th>
+                  <th style={{ textAlign: "left" }}>Wallet</th>
+                  <th>Account value</th>
+                  <th className="col-hide-sm">24h PnL</th>
+                </tr>
+              </thead>
+              <tbody>
+                {top.map((w, i) => (
+                  <tr key={w.address} onClick={() => { setInput(w.address); nav(`/wallet/${w.address}`); }}>
+                    <td style={{ textAlign: "left", color: "var(--ink-3)" }}>{i + 1}</td>
+                    <td style={{ textAlign: "left" }}>
+                      <span className="nm">{w.name || shortAddr(w.address)}</span>
+                      {w.name && <span className="lev"> {shortAddr(w.address)}</span>}
+                    </td>
+                    <td className="num">{usd(w.av, 0)}</td>
+                    <td className={`num col-hide-sm ${w.pnlDay >= 0 ? "pos" : "neg"}`}>{usd(w.pnlDay, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="board-foot">Click any wallet to inspect its positions. Ranked by account value from the Hyperliquid leaderboard.</p>
+        </>
       )}
 
       {data && !loading && (
