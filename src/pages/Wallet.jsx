@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getAccount, getUserFunding } from "../lib/hyperliquid.js";
-import { usd, price, signedPct, shortAddr, isAddress, compact } from "../lib/format.js";
+import { getAccount, getUserFunding, getMarkets } from "../lib/hyperliquid.js";
+import { usd, price, signedPct, shortAddr, isAddress, compact, fundingApr } from "../lib/format.js";
 import { useWallets, requestAddress } from "../lib/wallets.js";
-import { getTopWallets } from "../lib/leaderboard.js";
+import { getTopWallets, getCachedTopWallets } from "../lib/leaderboard.js";
+import { analyzeTop, getCachedAnalysis } from "../lib/top-analysis.js";
 
 export default function Wallet() {
   const { address } = useParams();
@@ -14,10 +15,42 @@ export default function Wallet() {
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [top, setTop] = useState(null);
+  const [top, setTop] = useState(() => getCachedTopWallets());
   const [topLoading, setTopLoading] = useState(false);
   const [topErr, setTopErr] = useState(null);
+  const [analysis, setAnalysis] = useState(() => getCachedAnalysis());
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aprog, setAprog] = useState(0);
+  const [fundingMap, setFundingMap] = useState(null);
+  const [topSort, setTopSort] = useState({ key: "av", dir: -1 });
   const wallets = useWallets();
+
+  // ensure funding is loaded whenever we have an analysis (incl. from cache)
+  useEffect(() => {
+    if (analysis && !fundingMap) {
+      getMarkets()
+        .then((m) => setFundingMap(new Map(m.map((x) => [x.coin, fundingApr(x.funding)]))))
+        .catch(() => {});
+    }
+  }, [analysis, fundingMap]);
+
+  const sortedTop = top ? [...top].sort((a, b) => (a[topSort.key] - b[topSort.key]) * topSort.dir) : [];
+  const clickTopHead = (k) => setTopSort((s) => ({ key: k, dir: s.key === k ? -s.dir : -1 }));
+  const arrow = (k) => (topSort.key === k ? <span className="arr">{topSort.dir < 0 ? "▾" : "▴"}</span> : null);
+
+  const runAnalysis = () => {
+    if (analysis || analyzing || !top) return;
+    setAnalyzing(true); setAprog(0);
+    Promise.all([
+      analyzeTop(top, { onProgress: (d) => setAprog(d) }),
+      getMarkets().catch(() => []),
+    ])
+      .then(([a, mkts]) => {
+        setFundingMap(new Map(mkts.map((m) => [m.coin, fundingApr(m.funding)])));
+        setAnalysis(a);
+      })
+      .finally(() => setAnalyzing(false));
+  };
 
   const browseTop = () => {
     if (top || topLoading) return;
@@ -120,6 +153,14 @@ export default function Wallet() {
 
       {!address && top && (
         <>
+          <div className="eyebrow">Top 100 · Positioning Sentiment</div>
+          {!analysis && (
+            <button className="btn" onClick={runAnalysis} disabled={analyzing} style={{ marginBottom: 8 }}>
+              {analyzing ? `Reading books… ${aprog}/100` : "Analyze the top 100's positions →"}
+            </button>
+          )}
+          {analysis && <AnalysisPanel a={analysis} funding={fundingMap} />}
+
           <div className="eyebrow">Top 100 Wallets · by account value</div>
           <div className="tbl-wrap" style={{ maxHeight: 560, overflowY: "auto" }}>
             <table>
@@ -127,12 +168,12 @@ export default function Wallet() {
                 <tr>
                   <th style={{ textAlign: "left" }}>#</th>
                   <th style={{ textAlign: "left" }}>Wallet</th>
-                  <th>Account value</th>
-                  <th className="col-hide-sm">24h PnL</th>
+                  <th className={topSort.key === "av" ? "sorted" : ""} onClick={() => clickTopHead("av")}>Account value{arrow("av")}</th>
+                  <th className={`col-hide-sm ${topSort.key === "pnlDay" ? "sorted" : ""}`} onClick={() => clickTopHead("pnlDay")}>24h PnL{arrow("pnlDay")}</th>
                 </tr>
               </thead>
               <tbody>
-                {top.map((w, i) => (
+                {sortedTop.map((w, i) => (
                   <tr key={w.address} onClick={() => { setInput(w.address); nav(`/wallet/${w.address}`); }}>
                     <td style={{ textAlign: "left", color: "var(--ink-3)" }}>{i + 1}</td>
                     <td style={{ textAlign: "left" }}>
@@ -152,6 +193,11 @@ export default function Wallet() {
 
       {data && !loading && (
         <>
+          {top && (
+            <button className="btn" style={{ margin: "4px 0 14px", padding: "8px 12px" }} onClick={() => { setInput(""); nav("/wallet"); }}>
+              ← Top 100 wallets
+            </button>
+          )}
           <div className="hero" style={{ marginTop: 8 }}>
             <Cell k="Account Value" v={usd(data.accountValue)} accent />
             <Cell k="Total Notional" v={`$${compact(data.totalNotional)}`} />
@@ -215,5 +261,82 @@ function Cell({ k, v, foot, accent, tone }) {
       <div className={`v ${c}`}>{v}</div>
       {foot && <div className="foot">{foot}</div>}
     </div>
+  );
+}
+
+function BiasBar({ longCount, shortCount }) {
+  const tot = longCount + shortCount || 1;
+  const lp = (longCount / tot) * 100;
+  return (
+    <span className="bias" title={`${longCount} long · ${shortCount} short`}>
+      <span className="bias-l" style={{ width: `${lp}%` }} />
+      <span className="bias-s" style={{ width: `${100 - lp}%` }} />
+    </span>
+  );
+}
+
+// Aggregate positioning of the top 100 — long/short skew, most-held, and crowd
+// bias per coin joined to live funding (the sentiment → harvest tie).
+function AnalysisPanel({ a, funding }) {
+  const long = a.longPct >= 50;
+  const [sort, setSort] = useState({ key: "holders", dir: -1 });
+  const val = (c, k) => {
+    if (k === "coin") return c.coin;
+    if (k === "funding") return funding?.get(c.coin) ?? -Infinity;
+    if (k === "long") return c.longCount / (c.longCount + c.shortCount || 1);
+    return c[k];
+  };
+  const sorted = [...a.coins].sort((x, y) => {
+    const xv = val(x, sort.key), yv = val(y, sort.key);
+    return typeof xv === "string" ? xv.localeCompare(yv) * sort.dir : (xv - yv) * sort.dir;
+  });
+  const click = (k) => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : k === "coin" ? 1 : -1 }));
+  const H = ({ k, label, left }) => (
+    <th className={sort.key === k ? "sorted" : ""} onClick={() => click(k)} style={left ? { textAlign: "left" } : undefined}>
+      {label}{sort.key === k && <span className="arr">{sort.dir < 0 ? "▾" : "▴"}</span>}
+    </th>
+  );
+  return (
+    <>
+      <div className="hero" style={{ marginTop: 0 }}>
+        <Cell k="Books with positions" v={`${a.withPositions}/${a.analyzed}`} />
+        <Cell k="Crowd bias" v={`${a.longPct.toFixed(0)}% long`} tone={long ? 1 : -1} foot="by notional" />
+        <Cell k="Most held" v={a.mostHeld ? a.mostHeld.coin : "—"} accent foot={a.mostHeld ? `${a.mostHeld.holders} of ${a.analyzed} wallets` : ""} />
+        <Cell k="Total notional" v={`$${compact(a.totalN)}`} foot="open, across the 100" />
+      </div>
+      <div className="tbl-wrap" style={{ marginTop: 12, maxHeight: 480, overflowY: "auto" }}>
+        <table>
+          <thead>
+            <tr>
+              <H k="coin" label="Coin" left />
+              <H k="holders" label="Holders" />
+              <H k="long" label="Long / short" left />
+              <th className={`col-hide-sm ${sort.key === "net" ? "sorted" : ""}`} onClick={() => click("net")}>Net{sort.key === "net" && <span className="arr">{sort.dir < 0 ? "▾" : "▴"}</span>}</th>
+              <H k="funding" label="Funding / yr" />
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((c) => {
+              const f = funding?.get(c.coin);
+              return (
+                <tr key={c.coin}>
+                  <td style={{ textAlign: "left" }}><span className="nm">{c.coin}</span></td>
+                  <td className="num">{c.holders}</td>
+                  <td style={{ textAlign: "left" }}>
+                    <BiasBar longCount={c.longCount} shortCount={c.shortCount} />
+                    <span className="lev" style={{ marginLeft: 8 }}>{c.longCount}L · {c.shortCount}S</span>
+                  </td>
+                  <td className={`num col-hide-sm ${c.net >= 0 ? "pos" : "neg"}`}>{c.net >= 0 ? "+" : "−"}${compact(Math.abs(c.net))}</td>
+                  <td className={`num ${f == null ? "flat" : f > 0 ? "pos" : "neg"}`}>{f == null ? "—" : signedPct(f / 100, 1)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="board-foot">
+        Crowded longs push funding positive → shorts collect; crowded shorts push it negative → longs collect. Match the bias against the funding column to read where the harvest is. Cached 1h.
+      </p>
+    </>
   );
 }

@@ -342,6 +342,12 @@ tr.spacer td { box-shadow: none; padding: 0; }
 .kv:last-child { border-bottom: none; }
 .kv .k { color: var(--ink-2); font-size: 12px; }
 .kv .v { color: var(--ink); }
+.carry-v { display: inline-flex; align-items: center; gap: 8px; }
+
+/* long/short bias bar (top-100 analysis) */
+.bias { display: inline-flex; width: 90px; height: 7px; border-radius: 4px; overflow: hidden; vertical-align: middle; background: var(--line); }
+.bias-l { background: var(--pos); }
+.bias-s { background: var(--neg); }
 
 /* order book */
 .book { font-size: 12px; }

@@ -11,6 +11,19 @@ function pnl(row, window) {
   return w ? parseFloat(w[1].pnl) || 0 : 0;
 }
 
+// Synchronous cache read (no fetch) so the list can restore instantly after
+// navigating into a wallet and back — no re-hitting the API.
+export function getCachedTopWallets() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (Date.now() - c.t < TTL && Array.isArray(c.v)) return c.v;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
 export async function getTopWallets(n = 100) {
   try {
     const raw = localStorage.getItem(KEY);

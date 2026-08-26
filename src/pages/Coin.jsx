@@ -117,7 +117,7 @@ export default function Coin() {
       <div className="eyebrow">The Harvest</div>
       <div className="grid-2">
         <div className="card">
-          <div className="kv"><span className="k">Carry setup</span><span className="v"><span className={`pill ${dirClass}`}>{dirWord.toUpperCase()}</span> {coin}-PERP · {hedgeWord} / hedge</span></div>
+          <div className="kv"><span className="k">Carry setup</span><span className="v carry-v"><span className={`pill ${dirClass}`}>{dirWord.toUpperCase()}</span><span>{coin}-PERP · {hedgeWord} / hedge</span></span></div>
           <div className="kv"><span className="k">You collect</span><span className="v acid">{mkt ? `+${collectApr.toFixed(1)}% APR` : "—"}</span></div>
           <div className="kv"><span className="k">Funding trend</span><span className="v num">{win ? `4h ${wfmt(win.h4)} · 24h ${wfmt(win.h24)} · 7d ${wfmt(win.d7)}` : "—"}</span></div>
           <div className="kv"><span className="k">Paid</span><span className="v">Hourly · {mkt && mkt.funding >= 0 ? "shorts receive" : "longs receive"}</span></div>

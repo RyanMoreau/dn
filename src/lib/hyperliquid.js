@@ -122,6 +122,15 @@ export async function getAccount(address) {
   };
 }
 
+// Lean perp-positions read (one call) — for aggregating many wallets at once.
+export async function getPerpPositions(address) {
+  const s = await info({ type: "clearinghouseState", user: address });
+  return (s.assetPositions || []).map((p) => {
+    const size = num(p.position.szi);
+    return { coin: p.position.coin, side: size >= 0 ? "long" : "short", notional: num(p.position.positionValue) };
+  });
+}
+
 // Recent funding payments received/paid by an address.
 export async function getUserFunding(address, startTime) {
   const start = startTime ?? Date.now() - 30 * 864e5;
