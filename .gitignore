@@ -1,3 +1,11 @@
+# web
 node_modules/
 dist/
 *.log
+
+# cli (Go)
+cli/dn
+cli/bin/
+
+# os
+.DS_Store
