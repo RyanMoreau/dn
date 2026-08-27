@@ -86,11 +86,11 @@ export default function MarketFinder({ markets, onPick }) {
           </div>
         </div>
         <button className="btn primary" onClick={run} disabled={busy}>{busy ? "Walking books…" : "Find markets"}</button>
-      </div>
-      <div className="presets" style={{ padding: "0 16px 14px" }}>
-        {PRESETS.map((p) => (
-          <button key={p} className={Number(size) === p ? "on" : ""} onClick={() => setSize(p)}>${compact(p)}</button>
-        ))}
+        <div className="presets" style={{ padding: "0 16px 14px" }}>
+          {PRESETS.map((p) => (
+            <button key={p} className={Number(size) === p ? "on" : ""} onClick={() => setSize(p)}>${compact(p)}</button>
+          ))}
+        </div>
       </div>
 
       {results && (

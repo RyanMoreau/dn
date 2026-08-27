@@ -27,7 +27,7 @@ export default function App() {
           <nav className="nav">
             <NavLink to="/" end className={({ isActive }) => (isActive ? "on" : "")}>Markets</NavLink>
             <NavLink to="/wallet" className={({ isActive }) => (isActive ? "on" : "")}>Positions</NavLink>
-            <a href="https://github.com/RyanMoreau/monnbot" target="_blank" rel="noreferrer">Source</a>
+            <a href="https://github.com/RyanMoreau/dn" target="_blank" rel="noreferrer">Source</a>
           </nav>
         </div>
       </header>
@@ -51,7 +51,7 @@ function Footer() {
     <div className="wrap">
       <div className="foot-bar">
         <span>
-          <a href="https://github.com/RyanMoreau/monnbot">MONNBOT</a> · delta-neutral funding & basis terminal
+          <a href="https://github.com/RyanMoreau/dn">MONNBOT</a> · by RyanMoreau · delta-neutral funding & basis terminal
         </span>
         <span>
           Read-only · non-custodial · not financial advice

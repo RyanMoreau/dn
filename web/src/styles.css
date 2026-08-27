@@ -262,6 +262,9 @@ tr.spacer td { box-shadow: none; padding: 0; }
 .finder-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px 6px; }
 .finder-controls .calc-input { flex: 1; min-width: 150px; }
 .finder-slip { display: flex; align-items: center; gap: 8px; }
+/* presets live inside the controls now so flex order can reposition the CTA;
+   keep them as their own full-width row under the inputs on desktop */
+.finder-controls .presets { flex: 1 1 100%; margin: 0; }
 .slip-label { font-size: 10px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.1em; }
 .seg.small button { padding: 7px 9px; font-size: 11px; }
 .finder-results { border-top: 1px solid var(--line); margin-top: 8px; }
@@ -279,6 +282,18 @@ tr.spacer td { box-shadow: none; padding: 0; }
 .fr-rank { width: 16px; color: var(--ink-3); font-size: 11px; text-align: right; }
 @media (max-width: 560px) {
   .finder-row { grid-template-columns: 1.7fr 1fr 0.8fr; }
+  /* stack the controls into a clean single column instead of a cramped wrap:
+     full-width direction toggle, amount, slippage (label over buttons), CTA */
+  .finder-controls { gap: 12px; padding: 14px 14px 4px; }
+  .finder-controls .seg { width: 100%; }
+  .finder-controls .seg > button { flex: 1; padding: 9px 6px; font-size: 11px; text-align: center; }
+  .finder-controls .calc-input { flex: 1 1 100%; min-width: 0; }
+  .finder-slip { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+  .finder-slip .seg.small { width: 100%; }
+  .finder-slip .seg.small button { flex: 1; }
+  /* CTA drops to the very bottom, below the size presets */
+  .finder-controls .presets { order: 1; padding: 0 14px 4px; }
+  .finder-controls > .btn.primary { flex: 1 1 100%; order: 2; }
 }
 .count { font-size: 11px; color: var(--ink-2); letter-spacing: 0.05em; margin-left: auto; }
 .board-foot { color: var(--ink-3); font-size: 11px; margin: 12px 0 0; letter-spacing: 0.04em; line-height: 1.5; }
@@ -441,6 +456,12 @@ tr.spacer td { box-shadow: none; padding: 0; }
 /* ---------- wallet ---------- */
 .wallet-in { display: flex; gap: 10px; margin: 18px 0; }
 .wallet-in .search { max-width: none; }
+/* mobile: address input full-width on top, View + Connect side-by-side below */
+@media (max-width: 560px) {
+  .wallet-in { flex-wrap: wrap; }
+  .wallet-in .search { flex: 1 1 100%; }
+  .wallet-in .btn { flex: 1 1 0; }
+}
 /* wallet picker */
 .picker-overlay {
   position: fixed; inset: 0; z-index: 50;
@@ -501,7 +522,12 @@ tr.spacer td { box-shadow: none; padding: 0; }
   .brand .sub { display: none; }
 }
 @media (max-width: 560px) {
-  .nav a { padding: 7px 9px; }
+  /* header: shrink the wordmark + tighten nav so brand and links sit balanced
+     on one line instead of stretched to the far edges */
+  .head { height: 50px; }
+  .brand .mark { font-size: 17px; letter-spacing: 0.08em; }
   .brand .sub { display: none; }
+  .nav { gap: 2px; }
+  .nav a { padding: 6px 8px; font-size: 11px; letter-spacing: 0.03em; }
   .col-hide-sm { display: none; }
 }
