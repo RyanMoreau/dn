@@ -3,11 +3,11 @@ import { useEffect, useRef } from "react";
 // Run `fn` immediately + every `ms`, but ONLY while the tab is visible. When
 // the tab is backgrounded we stop the interval (no wasted API calls); when it
 // comes back we fire once immediately and resume. `deps` restart the loop.
-export function useVisiblePolling(fn, ms, deps = []) {
+export function useVisiblePolling(fn, ms, deps: any[] = []) {
   const ref = useRef(fn);
   ref.current = fn;
   useEffect(() => {
-    let id = null;
+    let id: ReturnType<typeof setInterval> | null = null;
     const tick = () => ref.current();
     const start = () => { if (id == null) { tick(); id = setInterval(tick, ms); } };
     const stop = () => { if (id != null) { clearInterval(id); id = null; } };

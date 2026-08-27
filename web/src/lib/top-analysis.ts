@@ -1,4 +1,5 @@
 import { getPerpPositions } from "./hyperliquid.js";
+import type { LeanPosition } from "../types";
 
 // Aggregate the top wallets' perp positions into positioning sentiment:
 // long/short skew, most-held coins, net crowd bias per coin. Throttled +
@@ -15,13 +16,13 @@ export function getCachedAnalysis() {
   return null;
 }
 
-export async function analyzeTop(wallets, { onProgress, signal } = {}) {
+export async function analyzeTop(wallets: { address: string }[], { onProgress, signal }: { onProgress?: (done: number, total: number) => void; signal?: { aborted: boolean } } = {}) {
   const cached = getCachedAnalysis();
   if (cached) return cached;
 
   const addrs = wallets.map((w) => w.address);
-  const per = new Map();
-  const byWallet = {}; // address -> open position count
+  const per = new Map<string, any>();
+  const byWallet: Record<string, number> = {}; // address -> open position count
   let longN = 0, shortN = 0, withPos = 0, done = 0, i = 0;
   const LIMIT = 5;
 
@@ -29,7 +30,7 @@ export async function analyzeTop(wallets, { onProgress, signal } = {}) {
     while (i < addrs.length) {
       if (signal?.aborted) return;
       const a = addrs[i++];
-      let pos = [];
+      let pos: LeanPosition[] = [];
       try { pos = await getPerpPositions(a); } catch { /* skip */ }
       byWallet[a] = pos.length;
       if (pos.length) withPos++;

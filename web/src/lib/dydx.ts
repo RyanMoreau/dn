@@ -10,7 +10,7 @@ export async function getDydxMarkets() {
     return r.json();
   });
   const out = new Map();
-  for (const [ticker, m] of Object.entries(d.markets || {})) {
+  for (const [ticker, m] of Object.entries<any>(d.markets || {})) {
     if (m.status !== "ACTIVE") continue;
     const coin = ticker.replace(/-USD$/, "");
     const oracle = parseFloat(m.oraclePrice) || 0;
@@ -26,6 +26,6 @@ export async function getDydxMarkets() {
 }
 
 // dYdX ticker for a Hyperliquid coin (kPEPE -> PEPE), best-effort.
-export function dydxKey(coin) {
+export function dydxKey(coin: string) {
   return coin.replace(/^k(?=[A-Z])/, "").toUpperCase();
 }

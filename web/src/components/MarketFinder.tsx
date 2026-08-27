@@ -21,7 +21,7 @@ export default function MarketFinder({ markets, onPick }) {
   const [size, setSize] = usePersistedState("mb:finderSize", 25000);
   const [dir, setDir] = usePersistedState("mb:finderDir", "short"); // short = collect positive funding
   const [slip, setSlip] = usePersistedState("mb:finderSlip", 25);
-  const [results, setResults] = useState(null);
+  const [results, setResults] = useState<any>(null);
   const [busy, setBusy] = useState(false);
 
   const run = async () => {

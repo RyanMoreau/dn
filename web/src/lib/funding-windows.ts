@@ -30,7 +30,7 @@ export async function getWindows(coin) {
 // delay so we never trip Hyperliquid's rate limit (which cascades into the
 // main feed). Callers should also cap how many coins they pass in.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function enrichWindows(coins, onOne, { limit = 3, delayMs = 130, signal } = {}) {
+export async function enrichWindows(coins: string[], onOne: (coin: string, v: any) => void, { limit = 3, delayMs = 130, signal }: { limit?: number; delayMs?: number; signal?: { aborted: boolean } } = {}) {
   let i = 0;
   const worker = async () => {
     while (i < coins.length) {

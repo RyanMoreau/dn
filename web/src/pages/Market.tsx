@@ -10,15 +10,16 @@ import { usePersistedState } from "../lib/persist.js";
 import { useVisiblePolling } from "../lib/usePolling.js";
 import CoinIcon from "../components/CoinIcon.jsx";
 import DataTable from "../components/DataTable.jsx";
+import type { Market } from "../types";
 import MarketFinder from "../components/MarketFinder.jsx";
 
 const SCREEN_TOP_N = 30;
 const FW_TOP = 40; // trailing-funding enrichment cap (rate-limit friendly)
 
 export default function Market() {
-  const [rows, setRows] = useState(null);
-  const [pred, setPred] = useState(null);
-  const [err, setErr] = useState(null);
+  const [rows, setRows] = useState<Market[] | null>(null);
+  const [pred, setPred] = useState<Map<string, any> | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [sort, setSort] = usePersistedState("mb:sort", { key: "apr", dir: -1 });
   const [screen, setScreen] = usePersistedState("mb:screen", false);
@@ -28,7 +29,7 @@ export default function Market() {
   const [advanced, setAdvanced] = usePersistedState("mb:advanced", false);
   const [windows, setWindows] = useState(new Map());
   const [fwLoading, setFwLoading] = useState(false);
-  const searchRef = useRef(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const nav = useNavigate();
 
   // ⌘F / Ctrl+F focuses the filter (overriding the browser's native find),
@@ -275,7 +276,7 @@ const SCREEN_COLS = [
 ];
 
 // Ticks the "refreshes in Ns" label down; resets when new data lands.
-function RefreshCountdown({ resetSignal, period = 12 }) {
+function RefreshCountdown({ resetSignal, period = 12 }: any) {
   const [n, setN] = useState(period);
   useEffect(() => { setN(period); }, [resetSignal, period]);
   useEffect(() => {
@@ -285,7 +286,7 @@ function RefreshCountdown({ resetSignal, period = 12 }) {
   return <>Refreshes in {n}s</>;
 }
 
-function StabilityMini({ v }) {
+function StabilityMini({ v }: any) {
   if (v == null) return <span className="flat">—</span>;
   const p = Math.round(v * 100);
   const tone = v >= 0.66 ? "var(--acid)" : v >= 0.4 ? "var(--warn)" : "var(--neg)";
@@ -300,7 +301,7 @@ const sortKey = (k) => (k === "quality" ? "qscore" : k === "pays" ? "funding" : 
 const label = (k) =>
   ({ apr: "funding / yr", quality: "quality", coin: "market", vsCex: "vs CEX", posPct: "30d +ve", stability: "stability", pays: "who's paid", openInterest: "liquidity", dayVolume: "volume", mark: "price", h4: "4h funding", h24: "24h funding", d7: "7d funding" }[k] || k);
 
-function Cell({ k, v, foot, accent }) {
+function Cell({ k, v, foot, accent }: any) {
   return (
     <div className="cell">
       <div className="k">{k}</div>

@@ -5,23 +5,24 @@ import { usd, price, signedPct, shortAddr, isAddress, compact, fundingApr } from
 import { useWallets, requestAddress } from "../lib/wallets.js";
 import { getTopWallets, getCachedTopWallets } from "../lib/leaderboard.js";
 import { analyzeTop, getCachedAnalysis } from "../lib/top-analysis.js";
+import type { Account, FundingPayment, Market } from "../types";
 
 export default function Wallet() {
   const { address } = useParams();
   const nav = useNavigate();
   const [input, setInput] = useState(address || "");
-  const [data, setData] = useState(null);
-  const [funding, setFunding] = useState(null);
-  const [err, setErr] = useState(null);
+  const [data, setData] = useState<Account | null>(null);
+  const [funding, setFunding] = useState<FundingPayment[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState(false);
   const [top, setTop] = useState(() => getCachedTopWallets());
   const [topLoading, setTopLoading] = useState(false);
-  const [topErr, setTopErr] = useState(null);
+  const [topErr, setTopErr] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState(() => getCachedAnalysis());
   const [analyzing, setAnalyzing] = useState(false);
   const [aprog, setAprog] = useState(0);
-  const [fundingMap, setFundingMap] = useState(null);
+  const [fundingMap, setFundingMap] = useState<Map<string, number> | null>(null);
   const [topSort, setTopSort] = useState({ key: "av", dir: -1 });
   const wallets = useWallets();
 
@@ -46,7 +47,7 @@ export default function Wallet() {
     setAnalyzing(true); setAprog(0);
     Promise.all([
       analyzeTop(top, { onProgress: (d) => setAprog(d) }),
-      getMarkets().catch(() => []),
+      getMarkets().catch(() => [] as Market[]),
     ])
       .then(([a, mkts]) => {
         setFundingMap(new Map(mkts.map((m) => [m.coin, fundingApr(m.funding)])));
@@ -258,7 +259,7 @@ export default function Wallet() {
   );
 }
 
-function Cell({ k, v, foot, accent, tone }) {
+function Cell({ k, v, foot, accent, tone }: any) {
   const c = accent ? "accent" : tone > 0 ? "pos" : tone < 0 ? "neg" : "";
   return (
     <div className="cell">
@@ -269,7 +270,7 @@ function Cell({ k, v, foot, accent, tone }) {
   );
 }
 
-function BiasBar({ longCount, shortCount }) {
+function BiasBar({ longCount, shortCount }: any) {
   const tot = longCount + shortCount || 1;
   const lp = (longCount / tot) * 100;
   return (
@@ -282,7 +283,7 @@ function BiasBar({ longCount, shortCount }) {
 
 // Aggregate positioning of the top 100 — long/short skew, most-held, and crowd
 // bias per coin joined to live funding (the sentiment → harvest tie).
-function AnalysisPanel({ a, funding }) {
+function AnalysisPanel({ a, funding }: any) {
   const long = a.longPct >= 50;
   const [sort, setSort] = useState({ key: "holders", dir: -1 });
   const val = (c, k) => {
@@ -296,7 +297,7 @@ function AnalysisPanel({ a, funding }) {
     return typeof xv === "string" ? xv.localeCompare(yv) * sort.dir : (xv - yv) * sort.dir;
   });
   const click = (k) => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : k === "coin" ? 1 : -1 }));
-  const H = ({ k, label, left }) => (
+  const H = ({ k, label, left }: any) => (
     <th className={sort.key === k ? "sorted" : ""} onClick={() => click(k)} style={left ? { textAlign: "left" } : undefined}>
       {label}{sort.key === k && <span className="arr">{sort.dir < 0 ? "▾" : "▴"}</span>}
     </th>

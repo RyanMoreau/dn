@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getMarkets } from "../lib/hyperliquid.js";
 import { useVisiblePolling } from "../lib/usePolling.js";
 import { fundingApr } from "../lib/format.js";
+import type { Market } from "../types";
 
 // Top-rail marquee of STRATEGY metrics, not price action. For a funding
 // harvester the signal is funding APR (short collects it when positive), so
@@ -9,8 +10,8 @@ import { fundingApr } from "../lib/format.js";
 const WATCH = ["BTC", "ETH", "SOL", "HYPE", "BNB", "AVAX", "ARB", "DOGE"];
 
 export default function Ticker() {
-  const [rows, setRows] = useState([]);
-  const [med, setMed] = useState(null);
+  const [rows, setRows] = useState<Market[]>([]);
+  const [med, setMed] = useState<number | null>(null);
   useVisiblePolling(
     () =>
       getMarkets()

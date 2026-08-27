@@ -28,7 +28,7 @@ export default function DataTable({
   overscan = 8,
 }) {
   const [scrollTop, setScrollTop] = useState(0);
-  const viewportRef = useRef(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const viewportH = height;
   const visCols = useVisibleCols(cols);
 

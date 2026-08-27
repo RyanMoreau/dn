@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // EIP-6963 multi-injected-provider discovery. Every installed wallet announces
 // itself, so we can let the user pick instead of grabbing window.ethereum blind.
 export function useWallets() {
-  const [wallets, setWallets] = useState([]);
+  const [wallets, setWallets] = useState<any[]>([]);
   useEffect(() => {
     const found = new Map();
     const onAnnounce = (e) => {

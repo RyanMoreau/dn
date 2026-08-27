@@ -4,7 +4,7 @@
 const URL = "https://stats-data.hyperliquid.xyz/Mainnet/leaderboard";
 const KEY = "mb:topWallets";
 const TTL = 6 * 60 * 60 * 1000; // 6h
-let inflight = null;
+let inflight: Promise<any> | null = null;
 
 function pnl(row, window) {
   const w = (row.windowPerformances || []).find((x) => x[0] === window);

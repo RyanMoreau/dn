@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { absorb, depthWithin } from "../lib/basis.js";
 import { usd, price, compact, num } from "../lib/format.js";
 import Tip from "./Tip.jsx";
+import type { BookSide } from "../types";
 
 const PRESETS = [1000, 10000, 50000, 250000];
 
@@ -10,8 +11,8 @@ const PRESETS = [1000, 10000, 50000, 250000];
 // sell = go short (hit bids). defaultSide pre-selects the profitable harvest
 // direction for this market.
 export default function SizeCalculator({ coin, book, defaultSide }) {
-  const [size, setSize] = useState(10000);
-  const [side, setSide] = useState(defaultSide || "sell");
+  const [size, setSize] = useState<number | string>(10000);
+  const [side, setSide] = useState<BookSide>(defaultSide || "sell");
   useEffect(() => { if (defaultSide) setSide(defaultSide); }, [defaultSide]);
 
   const r = useMemo(() => (book ? absorb(book, side, Number(size) || 0) : null), [book, side, size]);
@@ -20,7 +21,7 @@ export default function SizeCalculator({ coin, book, defaultSide }) {
     [book, side]
   );
 
-  if (!book) return <div className="loading">loading book</div>;
+  if (!book || !r || !within) return <div className="loading">loading book</div>;
 
   const grade = r.exhausted ? "over" : r.slippageBps <= 5 ? "clean" : r.slippageBps <= 20 ? "ok" : "heavy";
   const gradeText = { clean: "FILLS EASILY", ok: "FILLS OK", heavy: "MOVES THE PRICE", over: "TOO BIG FOR THIS BOOK" }[grade];

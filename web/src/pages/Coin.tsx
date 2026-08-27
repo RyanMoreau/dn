@@ -11,13 +11,13 @@ import SizeCalculator from "../components/SizeCalculator.jsx";
 import VenueFunding from "../components/VenueFunding.jsx";
 
 export default function Coin() {
-  const { coin } = useParams();
-  const [mkt, setMkt] = useState(null);
-  const [funding, setFunding] = useState(null);
-  const [book, setBook] = useState(null);
-  const [venues, setVenues] = useState(null);
-  const [links, setLinks] = useState(null);
-  const [err, setErr] = useState(null);
+  const { coin = "" } = useParams();
+  const [mkt, setMkt] = useState<any>(null);
+  const [funding, setFunding] = useState<any>(null);
+  const [book, setBook] = useState<any>(null);
+  const [venues, setVenues] = useState<any>(null);
+  const [links, setLinks] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   // one-shot loads on coin change
   useEffect(() => {
@@ -151,7 +151,7 @@ function secsToHour() {
   return 3600 - (now.getUTCMinutes() * 60 + now.getUTCSeconds());
 }
 
-function StabilityBar({ v }) {
+function StabilityBar({ v }: any) {
   if (v == null) return <span>—</span>;
   const pctv = Math.round(v * 100);
   const tone = v >= 0.66 ? "var(--acid)" : v >= 0.4 ? "var(--warn)" : "var(--neg)";
@@ -163,8 +163,8 @@ function StabilityBar({ v }) {
   );
 }
 
-function FundingChart({ data }) {
-  const ref = useRef(null);
+function FundingChart({ data }: any) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current) return;
     const chart = createChart(ref.current, {
@@ -191,7 +191,7 @@ function FundingChart({ data }) {
   return <div ref={ref} className="chart-mount" />;
 }
 
-function Book({ book }) {
+function Book({ book }: any) {
   const asks = book.asks.slice(0, 8).reverse();
   const bids = book.bids.slice(0, 8);
   const maxSz = Math.max(...[...asks, ...bids].map((l) => l.sz), 1);
@@ -204,7 +204,7 @@ function Book({ book }) {
     </>
   );
 }
-function Row({ l, side, max }) {
+function Row({ l, side, max }: any) {
   return (
     <div className={`brow ${side}`}>
       <div className="depth" style={{ width: `${(l.sz / max) * 100}%` }} />
@@ -214,7 +214,7 @@ function Row({ l, side, max }) {
     </div>
   );
 }
-function Stat({ k, v, tone, accent }) {
+function Stat({ k, v, tone, accent }: any) {
   const c = accent ? "accent" : tone > 0 ? "pos" : tone < 0 ? "neg" : "";
   return (
     <div className="cell">

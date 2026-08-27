@@ -30,7 +30,7 @@ export async function resolveLinks(ticker) {
 
   try {
     const search = await fetch(`${BASE}/search?query=${encodeURIComponent(sym)}`).then((r) => {
-      if (!r.ok) throw new Error(r.status);
+      if (!r.ok) throw new Error(String(r.status));
       return r.json();
     });
     // pick the exact-symbol match (search is already market-cap ranked) — avoids
@@ -40,7 +40,7 @@ export async function resolveLinks(ticker) {
 
     const coin = await fetch(
       `${BASE}/coins/${match.id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`
-    ).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    ).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 
     const l = coin.links || {};
     const website = (l.homepage || []).find(Boolean) || null;
