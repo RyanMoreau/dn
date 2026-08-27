@@ -22,16 +22,24 @@ var watchCmd = &cobra.Command{
 	Use:   "watch",
 	Short: "Live funding board — refreshes in place until you quit (q)",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		m := watchModel{
-			hl:       venue.NewHyperliquid(),
-			top:      watchTop,
-			interval: time.Duration(watchInterval) * time.Second,
-			spin:     []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"},
-		}
+		m := newWatchModel()
+		m.top = watchTop
+		m.interval = time.Duration(watchInterval) * time.Second
 		p := tea.NewProgram(m, tea.WithAltScreen())
 		_, err := p.Run()
 		return err
 	},
+}
+
+// newWatchModel builds a watch model with sensible defaults, shared by the
+// `watch` command and the hub TUI.
+func newWatchModel() watchModel {
+	return watchModel{
+		hl:       venue.NewHyperliquid(),
+		top:      20,
+		interval: 15 * time.Second,
+		spin:     []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"},
+	}
 }
 
 type marketsMsg struct {

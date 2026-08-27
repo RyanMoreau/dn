@@ -19,5 +19,5 @@ var rootCmd = &cobra.Command{
 func Execute() error { return rootCmd.Execute() }
 
 func init() {
-	rootCmd.AddCommand(boardCmd, spreadCmd, positionsCmd, sizeCmd, harvestCmd, watchCmd)
+	rootCmd.AddCommand(boardCmd, spreadCmd, positionsCmd, sizeCmd, harvestCmd, watchCmd, feedCmd)
 }

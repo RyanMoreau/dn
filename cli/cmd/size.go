@@ -18,48 +18,60 @@ var sizeCmd = &cobra.Command{
 	Short: "Can the book absorb your size? Walk the depth and price the fill.",
 	Args:  cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		coin := strings.ToUpper(args[0])
-		usd, err := strconv.ParseFloat(strings.NewReplacer(",", "", "$", "", "_", "").Replace(args[1]), 64)
-		if err != nil || usd <= 0 {
-			return fmt.Errorf("bad size %q — pass a positive USD amount like 25000", args[1])
-		}
-		side := strings.ToLower(sizeSide)
-		if side != "buy" && side != "sell" {
-			return fmt.Errorf("--side must be buy or sell, got %q", sizeSide)
-		}
-
-		hl := venue.NewHyperliquid()
-		book, err := hl.Book(coin)
+		out, err := renderSize(strings.ToUpper(args[0]), args[1], sizeSide)
 		if err != nil {
 			return err
 		}
-		f := basis.Absorb(book, side, usd)
-
-		fmt.Println()
-		fmt.Println(style.Banner(fmt.Sprintf("%s · %s %s", coin, strings.ToUpper(side), style.USD(usd, 0))))
-		fmt.Println()
-
-		verdict := style.Good.Render("FILLS OK")
-		switch {
-		case f.Exhausted:
-			verdict = style.Bad.Render(fmt.Sprintf("TOO BIG — book only holds %s on this side", style.USD(f.FilledUSD, 0)))
-		case f.SlippageBps > 20:
-			verdict = style.WheatS.Render("FILLS, BUT MOVES THE PRICE")
-		case f.SlippageBps <= 5:
-			verdict = style.Good.Render("FILLS EASILY")
-		}
-		fmt.Println(style.KV("Verdict", verdict))
-		fmt.Println(style.KV("Mid", style.Price(f.Mid)+style.Dim.Render("  (you'd "+liftHit(side)+")")))
-		fmt.Println(style.KV("Avg fill", style.Price(f.AvgPx)))
-		fmt.Println(style.KV("Slippage", slipColor(f.SlippageBps)))
-		fmt.Println(style.KV("Worst level", style.Price(f.WorstPx)))
-		fmt.Println(style.KV("Filled", fmt.Sprintf("%s of %s", style.USD(f.FilledUSD, 0), style.USD(usd, 0))))
-		fmt.Println(style.KV("Depth used", fmt.Sprintf("%d levels · %.0f%% of that side", f.Levels, f.PctOfBook)))
-		fmt.Println()
-		fmt.Println(style.Dim.Render("  Snapshot of the live L2 book. Real fills depend on what's resting when you send. Not financial advice."))
-		fmt.Println()
+		fmt.Print(out)
 		return nil
 	},
+}
+
+// renderSize walks the book for usdArg on the given side and returns the fill
+// report as a string, shared by the `size` command and the hub TUI. usdArg is a
+// raw string so both callers get the same parse/validation.
+func renderSize(coin, usdArg, sideArg string) (string, error) {
+	usd, err := strconv.ParseFloat(strings.NewReplacer(",", "", "$", "", "_", "").Replace(usdArg), 64)
+	if err != nil || usd <= 0 {
+		return "", fmt.Errorf("bad size %q — pass a positive USD amount like 25000", usdArg)
+	}
+	side := strings.ToLower(sideArg)
+	if side != "buy" && side != "sell" {
+		return "", fmt.Errorf("side must be buy or sell, got %q", sideArg)
+	}
+
+	hl := venue.NewHyperliquid()
+	book, err := hl.Book(coin)
+	if err != nil {
+		return "", err
+	}
+	f := basis.Absorb(book, side, usd)
+
+	var b strings.Builder
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, style.Banner(fmt.Sprintf("%s · %s %s", coin, strings.ToUpper(side), style.USD(usd, 0))))
+	fmt.Fprintln(&b)
+
+	verdict := style.Good.Render("FILLS OK")
+	switch {
+	case f.Exhausted:
+		verdict = style.Bad.Render(fmt.Sprintf("TOO BIG — book only holds %s on this side", style.USD(f.FilledUSD, 0)))
+	case f.SlippageBps > 20:
+		verdict = style.WheatS.Render("FILLS, BUT MOVES THE PRICE")
+	case f.SlippageBps <= 5:
+		verdict = style.Good.Render("FILLS EASILY")
+	}
+	fmt.Fprintln(&b, style.KV("Verdict", verdict))
+	fmt.Fprintln(&b, style.KV("Mid", style.Price(f.Mid)+style.Dim.Render("  (you'd "+liftHit(side)+")")))
+	fmt.Fprintln(&b, style.KV("Avg fill", style.Price(f.AvgPx)))
+	fmt.Fprintln(&b, style.KV("Slippage", slipColor(f.SlippageBps)))
+	fmt.Fprintln(&b, style.KV("Worst level", style.Price(f.WorstPx)))
+	fmt.Fprintln(&b, style.KV("Filled", fmt.Sprintf("%s of %s", style.USD(f.FilledUSD, 0), style.USD(usd, 0))))
+	fmt.Fprintln(&b, style.KV("Depth used", fmt.Sprintf("%d levels · %.0f%% of that side", f.Levels, f.PctOfBook)))
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, style.Dim.Render("  Snapshot of the live L2 book. Real fills depend on what's resting when you send. Not financial advice."))
+	fmt.Fprintln(&b)
+	return b.String(), nil
 }
 
 func liftHit(side string) string {
