@@ -3,11 +3,23 @@ import { useEffect, useState } from "react";
 import Market from "./pages/Market.jsx";
 import Coin from "./pages/Coin.jsx";
 import Wallet from "./pages/Wallet.jsx";
+import Guide from "./pages/Guide.jsx";
 import Ticker from "./components/Ticker.jsx";
+
+// Reset scroll on every route change — otherwise clicking a coin from the
+// middle of the funding board lands you mid-page on the coin detail.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 export default function App() {
   return (
     <div className="app">
+      <ScrollToTop />
       <div className="rail">
         <span className="live">
           <span className="dot" /> LIVE
@@ -27,7 +39,7 @@ export default function App() {
           <nav className="nav">
             <NavLink to="/" end className={({ isActive }) => (isActive ? "on" : "")}>Markets</NavLink>
             <NavLink to="/wallet" className={({ isActive }) => (isActive ? "on" : "")}>Positions</NavLink>
-            <a href="https://github.com/RyanMoreau/dn" target="_blank" rel="noreferrer">Source</a>
+            <NavLink to="/guide" className={({ isActive }) => (isActive ? "on" : "")}>Guide</NavLink>
           </nav>
         </div>
       </header>
@@ -38,6 +50,7 @@ export default function App() {
           <Route path="/coin/:coin" element={<Coin />} />
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/wallet/:address" element={<Wallet />} />
+          <Route path="/guide" element={<Guide />} />
         </Routes>
       </main>
 

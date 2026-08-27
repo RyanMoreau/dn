@@ -70,8 +70,8 @@ export default function MarketFinder({ markets, onPick }) {
       </div>
       <div className="finder-controls">
         <div className="seg">
-          <button className={`dir-short ${dir === "short" ? "on" : ""}`} onClick={() => setDir("short")}>Short · collect +funding</button>
-          <button className={`dir-long ${dir === "long" ? "on" : ""}`} onClick={() => setDir("long")}>Long · collect −funding</button>
+          <button className={`dir-short ${dir === "short" ? "on" : ""}`} onClick={() => setDir("short")}>Short</button>
+          <button className={`dir-long ${dir === "long" ? "on" : ""}`} onClick={() => setDir("long")}>Long</button>
         </div>
         <div className="calc-input">
           <span className="pfx">$</span>
