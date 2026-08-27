@@ -7,7 +7,7 @@ export default function Guide() {
     <div className="guide">
       <div className="detail-head">
         <div className="coin-title">
-          <span className="big">How to use this app</span>
+          <span className="big">How to use this dApp</span>
         </div>
         <p className="guide-lead">
           MONN·BOT helps you collect <span className="hl">funding</span> on Hyperliquid without

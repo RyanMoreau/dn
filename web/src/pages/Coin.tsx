@@ -53,8 +53,8 @@ export default function Coin() {
       <div className="detail-head">
         <div className="coin-actions">
           <Link to="/" className="btn" style={{ padding: "8px 12px" }}>← Board</Link>
+          {mkt && <span className="lev">{mkt.maxLeverage}× max</span>}
           <div className="coin-meta">
-            {mkt && <span className="lev">{mkt.maxLeverage}× max</span>}
             <a className="link-btn trade" href={`https://app.hyperliquid.xyz/trade/${coin}`} target="_blank" rel="noreferrer">Trade on Hyperliquid ↗</a>
             {links?.website && <a className="link-btn" href={links.website} target="_blank" rel="noreferrer">Website ↗</a>}
             {links?.whitepaper && <a className="link-btn" href={links.whitepaper} target="_blank" rel="noreferrer">Docs ↗</a>}

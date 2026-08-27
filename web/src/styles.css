@@ -315,6 +315,7 @@ tr.spacer td { box-shadow: none; padding: 0; }
 .detail-head { padding: 20px 0 16px; }
 .coin-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .coin-actions .coin-meta { margin-left: auto; }
+.coin-actions > .lev { color: var(--ink-2); font-size: 12px; }
 .coin-title { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .detail-head .big {
   font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: 0.04em;
@@ -334,7 +335,6 @@ tr.spacer td { box-shadow: none; padding: 0; }
    Docs, CoinGecko) drop below and split that row evenly (50/50 when two) */
 @media (max-width: 560px) {
   .coin-meta { width: 100%; justify-content: flex-start; }
-  .coin-meta .lev { flex: 1 1 100%; }
   .coin-meta .link-btn.trade { flex: 1 1 100%; justify-content: center; }
   .coin-meta .link-btn:not(.trade) { flex: 1 1 0; justify-content: center; }
 }
@@ -370,6 +370,9 @@ tr.spacer td { box-shadow: none; padding: 0; }
 .kv .k { color: var(--ink-2); font-size: 12px; }
 .kv .v { color: var(--ink); }
 .carry-v { display: inline-flex; align-items: center; gap: 8px; }
+/* the direction badge here is standalone (not a table column) — center it,
+   overriding the right-aligned funding-pill default */
+.carry-v .pill { text-align: center; }
 
 /* long/short bias bar (top-100 analysis) */
 .bias { display: inline-flex; width: 90px; height: 7px; border-radius: 4px; overflow: hidden; vertical-align: middle; background: var(--line); }
@@ -565,6 +568,12 @@ tr.spacer td { box-shadow: none; padding: 0; }
   .col-hide { display: none; }
   /* hero is 2x2 here — drop the subtitle so the wordmark doesn't cram */
   .brand .sub { display: none; }
+}
+/* phones: stack the stat cells one-per-row so big numbers never overflow */
+@media (max-width: 560px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero .cell { border-right: none; border-bottom: 1px solid var(--line); }
+  .hero .cell:last-child { border-bottom: none; }
 }
 @media (max-width: 560px) {
   /* header: shrink the wordmark + tighten nav so brand and links sit balanced
