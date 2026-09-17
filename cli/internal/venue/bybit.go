@@ -1,7 +1,9 @@
 package venue
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -51,17 +53,24 @@ type bybitResult struct {
 	} `json:"result"`
 }
 
-func (b *Bybit) get(path string, out any) error {
-	resp, err := b.client.Get(bybitBase + path)
+func (b *Bybit) get(ctx context.Context, path string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bybitBase+path, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("bybit: new request: %w", err)
+	}
+	resp, err := b.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("bybit: get %s: %w", path, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		data, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("bybit %d: %s", resp.StatusCode, string(data))
+		return fmt.Errorf("bybit: status %d: %s", resp.StatusCode, string(data))
 	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("bybit: decode: %w", err)
+	}
+	return nil
 }
 
 // fundingHours reads the ticker's stated interval, defaulting when absent.
@@ -93,9 +102,9 @@ func (b *Bybit) marketFrom(t bybitTicker) Market {
 	}
 }
 
-func (b *Bybit) Markets() ([]Market, error) {
+func (b *Bybit) Markets(ctx context.Context) ([]Market, error) {
 	var res bybitResult
-	if err := b.get("/v5/market/tickers?category=linear", &res); err != nil {
+	if err := b.get(ctx, "/v5/market/tickers?category=linear", &res); err != nil {
 		return nil, err
 	}
 	if res.RetCode != 0 {
@@ -111,9 +120,9 @@ func (b *Bybit) Markets() ([]Market, error) {
 	return out, nil
 }
 
-func (b *Bybit) Market(coin string) (Market, error) {
+func (b *Bybit) Market(ctx context.Context, coin string) (Market, error) {
 	var res bybitResult
-	if err := b.get("/v5/market/tickers?category=linear&symbol="+coinToBybit(coin), &res); err != nil {
+	if err := b.get(ctx, "/v5/market/tickers?category=linear&symbol="+coinToBybit(coin), &res); err != nil {
 		return Market{}, err
 	}
 	if res.RetCode != 0 || len(res.Result.List) == 0 {
@@ -122,7 +131,7 @@ func (b *Bybit) Market(coin string) (Market, error) {
 	return b.marketFrom(res.Result.List[0]), nil
 }
 
-func (b *Bybit) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, error) {
+func (b *Bybit) FundingHistory(ctx context.Context, coin string, sinceMs int64) ([]FundingPoint, error) {
 	var res struct {
 		RetCode int `json:"retCode"`
 		Result  struct {
@@ -133,7 +142,7 @@ func (b *Bybit) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, erro
 		} `json:"result"`
 	}
 	url := "/v5/market/funding/history?category=linear&limit=200&symbol=" + coinToBybit(coin)
-	if err := b.get(url, &res); err != nil {
+	if err := b.get(ctx, url, &res); err != nil {
 		return nil, err
 	}
 	out := make([]FundingPoint, 0, len(res.Result.List))
@@ -152,14 +161,14 @@ func (b *Bybit) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, erro
 	return out, nil
 }
 
-func (b *Bybit) Book(coin string) (Book, error) {
+func (b *Bybit) Book(ctx context.Context, coin string) (Book, error) {
 	var res struct {
 		Result struct {
 			Bids [][]string `json:"b"`
 			Asks [][]string `json:"a"`
 		} `json:"result"`
 	}
-	if err := b.get("/v5/market/orderbook?category=linear&limit=50&symbol="+coinToBybit(coin), &res); err != nil {
+	if err := b.get(ctx, "/v5/market/orderbook?category=linear&limit=50&symbol="+coinToBybit(coin), &res); err != nil {
 		return Book{}, err
 	}
 	conv := func(levels [][]string) []Level {
@@ -175,6 +184,6 @@ func (b *Bybit) Book(coin string) (Book, error) {
 }
 
 // Account is private on Bybit — same boundary as Binance. See Binance.Account.
-func (b *Bybit) Account(address string) (Account, error) {
-	return Account{}, fmt.Errorf("bybit account reads require API keys (private); only Hyperliquid exposes public on-chain accounts")
+func (b *Bybit) Account(ctx context.Context, address string) (Account, error) {
+	return Account{}, errors.New("bybit account reads require API keys (private); only Hyperliquid exposes public on-chain accounts")
 }

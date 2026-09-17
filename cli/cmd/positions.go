@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"strings"
@@ -18,7 +19,7 @@ var positionsCmd = &cobra.Command{
 	Short:   "Read any Hyperliquid account's open book (read-only, no keys)",
 	Args:    cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderPositions(args[0])
+		out, err := renderPositions(cmd.Context(), args[0])
 		if err != nil {
 			return err
 		}
@@ -29,9 +30,9 @@ var positionsCmd = &cobra.Command{
 
 // renderPositions returns an account's open book as a string, shared by the
 // `positions` command and the hub TUI.
-func renderPositions(address string) (string, error) {
+func renderPositions(ctx context.Context, address string) (string, error) {
 	hl := venue.NewHyperliquid()
-	acct, err := hl.Account(address)
+	acct, err := hl.Account(ctx, address)
 	if err != nil {
 		return "", err
 	}

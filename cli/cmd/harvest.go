@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"os"
@@ -33,7 +34,7 @@ reads the signing key from the DN_PRIVATE_KEY env var; it never accepts a key on
 the command line and never touches a hardcoded secret.`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderHarvest(strings.ToUpper(args[0]), args[1], harvestFee, harvestLive)
+		out, err := renderHarvest(cmd.Context(), strings.ToUpper(args[0]), args[1], harvestFee, harvestLive)
 		if err != nil {
 			return err
 		}
@@ -44,19 +45,19 @@ the command line and never touches a hardcoded secret.`,
 
 // renderHarvest returns the delta-neutral carry plan as a string, shared by the
 // `harvest` command and the hub TUI. usdArg is raw so both callers parse alike.
-func renderHarvest(coin, usdArg string, fee float64, live bool) (string, error) {
+func renderHarvest(ctx context.Context, coin, usdArg string, fee float64, live bool) (string, error) {
 	usd, err := strconv.ParseFloat(strings.NewReplacer(",", "", "$", "", "_", "").Replace(usdArg), 64)
 	if err != nil || usd <= 0 {
 		return "", fmt.Errorf("bad size %q — pass a positive USD amount like 25000", usdArg)
 	}
 
 	hl := venue.NewHyperliquid()
-	m, err := hl.Market(coin)
+	m, err := hl.Market(ctx, coin)
 	if err != nil {
 		return "", err
 	}
-	book, bookErr := hl.Book(coin)
-	hist, histErr := hl.FundingHistory(coin, 0)
+	book, bookErr := hl.Book(ctx, coin)
+	hist, histErr := hl.FundingHistory(ctx, coin, 0)
 	st := basis.FundingStats(hist)
 
 	perpSide, spotSide := basis.HarvestSide(m.FundingHourly)

@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"cmp"
+	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/RyanMoreau/dn/cli/internal/style"
@@ -21,7 +23,7 @@ var boardCmd = &cobra.Command{
 	Use:   "board",
 	Short: "Live funding board — every market ranked by annualized funding",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderBoard(boardTop, boardMinVol)
+		out, err := renderBoard(cmd.Context(), boardTop, boardMinVol)
 		if err != nil {
 			return err
 		}
@@ -32,9 +34,9 @@ var boardCmd = &cobra.Command{
 
 // renderBoard fetches markets and returns the funding board as a string, shared
 // by the `board` command and the hub TUI.
-func renderBoard(top int, minVol float64) (string, error) {
+func renderBoard(ctx context.Context, top int, minVol float64) (string, error) {
 	hl := venue.NewHyperliquid()
-	ms, err := hl.Markets()
+	ms, err := hl.Markets(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -47,7 +49,7 @@ func renderBoard(top int, minVol float64) (string, error) {
 		}
 		ms = filtered
 	}
-	sort.Slice(ms, func(i, j int) bool { return ms[i].FundingAPR() > ms[j].FundingAPR() })
+	slices.SortFunc(ms, func(a, b venue.Market) int { return cmp.Compare(b.FundingAPR(), a.FundingAPR()) })
 	total := len(ms)
 	if top > 0 && len(ms) > top {
 		ms = ms[:top]

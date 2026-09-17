@@ -6,6 +6,8 @@
 // implementation of Venue, so swapping or adding one is a single file.
 package venue
 
+import "context"
+
 // Market is a perpetual market's live snapshot.
 type Market struct {
 	Coin          string
@@ -79,9 +81,9 @@ type FundingPoint struct {
 // Trader interface (place/cancel, signed) powers the bot.
 type Venue interface {
 	Name() string
-	Markets() ([]Market, error)
-	Market(coin string) (Market, error)
-	FundingHistory(coin string, sinceMs int64) ([]FundingPoint, error)
-	Book(coin string) (Book, error)
-	Account(address string) (Account, error)
+	Markets(ctx context.Context) ([]Market, error)
+	Market(ctx context.Context, coin string) (Market, error)
+	FundingHistory(ctx context.Context, coin string, sinceMs int64) ([]FundingPoint, error)
+	Book(ctx context.Context, coin string) (Book, error)
+	Account(ctx context.Context, address string) (Account, error)
 }

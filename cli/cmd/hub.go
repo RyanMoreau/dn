@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -269,16 +270,17 @@ func (m hubModel) updateResult(msg tea.Msg) (tea.Model, tea.Cmd) {
 // runItem parses the prompt input for an item and calls the shared renderer.
 func runItem(it hubItem, input string) tea.Cmd {
 	return func() tea.Msg {
+		ctx := context.Background()
 		f := strings.Fields(strings.TrimSpace(input))
 		switch it.kind {
 		case "board":
-			s, err := renderBoard(20, 0)
+			s, err := renderBoard(ctx, 20, 0)
 			return resultMsg{s, err}
 		case "spread":
 			if len(f) < 1 {
 				return resultMsg{err: fmt.Errorf("enter a coin, e.g. BTC")}
 			}
-			s, err := renderSpread(strings.ToUpper(f[0]), 10000)
+			s, err := renderSpread(ctx, strings.ToUpper(f[0]), 10000)
 			return resultMsg{s, err}
 		case "size":
 			if len(f) < 2 {
@@ -288,25 +290,25 @@ func runItem(it hubItem, input string) tea.Cmd {
 			if len(f) >= 3 {
 				side = f[2]
 			}
-			s, err := renderSize(strings.ToUpper(f[0]), f[1], side)
+			s, err := renderSize(ctx, strings.ToUpper(f[0]), f[1], side)
 			return resultMsg{s, err}
 		case "harvest":
 			if len(f) < 2 {
 				return resultMsg{err: fmt.Errorf("enter: coin usd, e.g. SOL 50000")}
 			}
-			s, err := renderHarvest(strings.ToUpper(f[0]), f[1], 0.00035, false)
+			s, err := renderHarvest(ctx, strings.ToUpper(f[0]), f[1], 0.00035, false)
 			return resultMsg{s, err}
 		case "positions":
 			if len(f) < 1 {
 				return resultMsg{err: fmt.Errorf("enter a wallet address (0x…)")}
 			}
-			s, err := renderPositions(f[0])
+			s, err := renderPositions(ctx, f[0])
 			return resultMsg{s, err}
 		case "copilot":
 			if len(f) < 1 {
 				return resultMsg{err: fmt.Errorf("enter a wallet address (0x…) or type: demo")}
 			}
-			s, err := renderCopilot(f[0])
+			s, err := renderCopilot(ctx, f[0])
 			return resultMsg{s, err}
 		}
 		return resultMsg{err: fmt.Errorf("unknown action")}

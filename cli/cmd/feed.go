@@ -1,9 +1,11 @@
 package cmd
 
 import (
+	"cmp"
+	"context"
 	"fmt"
 	"math"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -107,7 +109,7 @@ type feedModel struct {
 func (m feedModel) scan() tea.Cmd {
 	hl, minAPR, minVol := m.hl, m.minAPR, m.minVol
 	return func() tea.Msg {
-		ms, err := hl.Markets()
+		ms, err := hl.Markets(context.Background())
 		if err != nil {
 			return scanMsg{err: err}
 		}
@@ -117,8 +119,8 @@ func (m feedModel) scan() tea.Cmd {
 				cands = append(cands, mk)
 			}
 		}
-		sort.Slice(cands, func(i, j int) bool {
-			return math.Abs(cands[i].FundingAPR()) > math.Abs(cands[j].FundingAPR())
+		slices.SortFunc(cands, func(a, b venue.Market) int {
+			return cmp.Compare(math.Abs(b.FundingAPR()), math.Abs(a.FundingAPR()))
 		})
 		return scanMsg{cands: cands}
 	}

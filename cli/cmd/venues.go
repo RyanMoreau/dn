@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"cmp"
+	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/RyanMoreau/dn/cli/internal/style"
@@ -26,7 +28,7 @@ var venuesCmd = &cobra.Command{
 	Short:   "One coin's funding across Hyperliquid, Binance, and Bybit — and the cross-venue carry",
 	Args:    cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderVenues(strings.ToUpper(args[0]))
+		out, err := renderVenues(cmd.Context(), strings.ToUpper(args[0]))
 		if err != nil {
 			return err
 		}
@@ -43,7 +45,7 @@ type venueRow struct {
 	err   error
 }
 
-func renderVenues(coin string) (string, error) {
+func renderVenues(ctx context.Context, coin string) (string, error) {
 	sources := []struct {
 		name  string
 		every string
@@ -58,7 +60,7 @@ func renderVenues(coin string) (string, error) {
 	done := make(chan int, len(sources))
 	for i, s := range sources {
 		go func(i int, name, every string, v venue.Venue) {
-			m, err := v.Market(coin)
+			m, err := v.Market(ctx, coin)
 			rows[i] = venueRow{name: name, every: every, mkt: m, err: err}
 			done <- i
 		}(i, s.name, s.every, s.v)
@@ -127,7 +129,7 @@ func crossVenueCarry(coin string, live []venueRow) string {
 	if len(live) < 2 {
 		return style.Dim.Render("  Need at least two venues listing "+coin+" to compute a cross-venue carry.") + "\n"
 	}
-	sort.Slice(live, func(i, j int) bool { return live[i].mkt.FundingAPR() > live[j].mkt.FundingAPR() })
+	slices.SortFunc(live, func(a, b venueRow) int { return cmp.Compare(b.mkt.FundingAPR(), a.mkt.FundingAPR()) })
 	hi, lo := live[0], live[len(live)-1]                // most-positive vs least-positive funding
 	spread := hi.mkt.FundingAPR() - lo.mkt.FundingAPR() // always >= 0
 

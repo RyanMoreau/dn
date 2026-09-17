@@ -2,7 +2,9 @@ package venue
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -24,29 +26,40 @@ func NewHyperliquid() *Hyperliquid {
 
 func (h *Hyperliquid) Name() string { return "Hyperliquid" }
 
-func (h *Hyperliquid) post(req any, out any) error {
-	b, _ := json.Marshal(req)
-	resp, err := h.client.Post(hlInfoURL, "application/json", bytes.NewReader(b))
+func (h *Hyperliquid) post(ctx context.Context, reqBody any, out any) error {
+	b, err := json.Marshal(reqBody)
 	if err != nil {
-		return err
+		return fmt.Errorf("hyperliquid: marshal request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, hlInfoURL, bytes.NewReader(b))
+	if err != nil {
+		return fmt.Errorf("hyperliquid: new request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := h.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("hyperliquid: post: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		data, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("hyperliquid %d: %s", resp.StatusCode, string(data))
+		return fmt.Errorf("hyperliquid: status %d: %s", resp.StatusCode, string(data))
 	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("hyperliquid: decode: %w", err)
+	}
+	return nil
 }
 
 func pf(s string) float64 { f, _ := strconv.ParseFloat(s, 64); return f }
 
-func (h *Hyperliquid) Markets() ([]Market, error) {
+func (h *Hyperliquid) Markets(ctx context.Context) ([]Market, error) {
 	var raw []json.RawMessage
-	if err := h.post(map[string]string{"type": "metaAndAssetCtxs"}, &raw); err != nil {
+	if err := h.post(ctx, map[string]string{"type": "metaAndAssetCtxs"}, &raw); err != nil {
 		return nil, err
 	}
 	if len(raw) < 2 {
-		return nil, fmt.Errorf("unexpected metaAndAssetCtxs shape")
+		return nil, errors.New("hyperliquid: unexpected metaAndAssetCtxs shape")
 	}
 	var meta struct {
 		Universe []struct {
@@ -66,10 +79,10 @@ func (h *Hyperliquid) Markets() ([]Market, error) {
 		MidPx        string `json:"midPx"`
 	}
 	if err := json.Unmarshal(raw[0], &meta); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("hyperliquid: decode meta: %w", err)
 	}
 	if err := json.Unmarshal(raw[1], &ctxs); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("hyperliquid: decode asset ctxs: %w", err)
 	}
 	out := make([]Market, 0, len(meta.Universe))
 	for i, u := range meta.Universe {
@@ -100,8 +113,8 @@ func (h *Hyperliquid) Markets() ([]Market, error) {
 	return out, nil
 }
 
-func (h *Hyperliquid) Market(coin string) (Market, error) {
-	ms, err := h.Markets()
+func (h *Hyperliquid) Market(ctx context.Context, coin string) (Market, error) {
+	ms, err := h.Markets(ctx)
 	if err != nil {
 		return Market{}, err
 	}
@@ -113,7 +126,7 @@ func (h *Hyperliquid) Market(coin string) (Market, error) {
 	return Market{}, fmt.Errorf("market %q not found on Hyperliquid", coin)
 }
 
-func (h *Hyperliquid) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, error) {
+func (h *Hyperliquid) FundingHistory(ctx context.Context, coin string, sinceMs int64) ([]FundingPoint, error) {
 	if sinceMs == 0 {
 		sinceMs = time.Now().Add(-30 * 24 * time.Hour).UnixMilli()
 	}
@@ -122,7 +135,7 @@ func (h *Hyperliquid) FundingHistory(coin string, sinceMs int64) ([]FundingPoint
 		FundingRate string `json:"fundingRate"`
 	}
 	req := map[string]any{"type": "fundingHistory", "coin": coin, "startTime": sinceMs}
-	if err := h.post(req, &raw); err != nil {
+	if err := h.post(ctx, req, &raw); err != nil {
 		return nil, err
 	}
 	out := make([]FundingPoint, len(raw))
@@ -132,14 +145,14 @@ func (h *Hyperliquid) FundingHistory(coin string, sinceMs int64) ([]FundingPoint
 	return out, nil
 }
 
-func (h *Hyperliquid) Book(coin string) (Book, error) {
+func (h *Hyperliquid) Book(ctx context.Context, coin string) (Book, error) {
 	var b struct {
 		Levels [][]struct {
 			Px string `json:"px"`
 			Sz string `json:"sz"`
 		} `json:"levels"`
 	}
-	if err := h.post(map[string]string{"type": "l2Book", "coin": coin}, &b); err != nil {
+	if err := h.post(ctx, map[string]string{"type": "l2Book", "coin": coin}, &b); err != nil {
 		return Book{}, err
 	}
 	conv := func(in []struct {
@@ -162,7 +175,7 @@ func (h *Hyperliquid) Book(coin string) (Book, error) {
 	return book, nil
 }
 
-func (h *Hyperliquid) Account(address string) (Account, error) {
+func (h *Hyperliquid) Account(ctx context.Context, address string) (Account, error) {
 	var s struct {
 		MarginSummary struct {
 			AccountValue string `json:"accountValue"`
@@ -183,7 +196,7 @@ func (h *Hyperliquid) Account(address string) (Account, error) {
 			} `json:"position"`
 		} `json:"assetPositions"`
 	}
-	if err := h.post(map[string]string{"type": "clearinghouseState", "user": address}, &s); err != nil {
+	if err := h.post(ctx, map[string]string{"type": "clearinghouseState", "user": address}, &s); err != nil {
 		return Account{}, err
 	}
 	acct := Account{

@@ -1,9 +1,11 @@
 package cmd
 
 import (
+	"cmp"
+	"context"
 	"fmt"
 	"math"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/RyanMoreau/dn/cli/internal/style"
@@ -31,7 +33,7 @@ var scanCmd = &cobra.Command{
 	Aliases: []string{"arb", "hunt"},
 	Short:   "Rank coins by cross-venue funding spread — the fattest carries across HL, Binance, Bybit",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderScan(scanTop, scanMinVol, scanMaxAPR)
+		out, err := renderScan(cmd.Context(), scanTop, scanMinVol, scanMaxAPR)
 		if err != nil {
 			return err
 		}
@@ -55,7 +57,7 @@ type opp struct {
 	minVol float64 // the thinner of the two legs — your real fill constraint
 }
 
-func renderScan(top int, minVol, maxAPR float64) (string, error) {
+func renderScan(ctx context.Context, top int, minVol, maxAPR float64) (string, error) {
 	sources := []struct {
 		name string
 		v    venue.Venue
@@ -74,7 +76,7 @@ func renderScan(top int, minVol, maxAPR float64) (string, error) {
 	done := make(chan int, len(sources))
 	for i, s := range sources {
 		go func(i int, name string, v venue.Venue) {
-			ms, err := v.Markets()
+			ms, err := v.Markets(ctx)
 			results[i] = fetch{name: name, ms: ms, err: err}
 			done <- i
 		}(i, s.name, s.v)
@@ -119,17 +121,17 @@ func renderScan(top int, minVol, maxAPR float64) (string, error) {
 		if len(legs) < 2 {
 			continue
 		}
-		sort.Slice(legs, func(i, j int) bool { return legs[i].apr > legs[j].apr })
+		slices.SortFunc(legs, func(a, b leg) int { return cmp.Compare(b.apr, a.apr) })
 		hi, lo := legs[0], legs[len(legs)-1]
 		opps = append(opps, opp{
 			coin:   coin,
 			spread: hi.apr - lo.apr,
 			hi:     hi,
 			lo:     lo,
-			minVol: minLegVol(hi.vol, lo.vol),
+			minVol: min(hi.vol, lo.vol),
 		})
 	}
-	sort.Slice(opps, func(i, j int) bool { return opps[i].spread > opps[j].spread })
+	slices.SortFunc(opps, func(a, b opp) int { return cmp.Compare(b.spread, a.spread) })
 	if top > 0 && len(opps) > top {
 		opps = opps[:top]
 	}
@@ -182,13 +184,6 @@ func renderScan(top int, minVol, maxAPR float64) (string, error) {
 	fmt.Fprintln(&b, style.Dim.Render("  funding normalized to annualized (HL hourly, CEXes 8h) · split margin per venue · read-only · not advice"))
 	fmt.Fprintln(&b, style.Dim.Render("  dn venues <coin>  drills into any row."))
 	return b.String(), nil
-}
-
-func minLegVol(a, b float64) float64 {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 func init() {
