@@ -55,8 +55,8 @@ func renderHarvest(coin, usdArg string, fee float64, live bool) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	book, _ := hl.Book(coin)
-	hist, _ := hl.FundingHistory(coin, 0)
+	book, bookErr := hl.Book(coin)
+	hist, histErr := hl.FundingHistory(coin, 0)
 	st := basis.FundingStats(hist)
 
 	perpSide, spotSide := basis.HarvestSide(m.FundingHourly)
@@ -85,6 +85,12 @@ func renderHarvest(coin, usdArg string, fee float64, live bool) (string, error) 
 	fmt.Fprintln(&b)
 	fmt.Fprintln(&b, style.Banner(fmt.Sprintf("harvest %s · %s", coin, style.USD(usd, 0))))
 	fmt.Fprintln(&b, style.KV("Mode", mode))
+	if bookErr != nil {
+		fmt.Fprintln(&b, style.Dim.Render("  (order book unavailable — fill and slippage figures may read as zero)"))
+	}
+	if histErr != nil {
+		fmt.Fprintln(&b, style.Dim.Render("  (funding history unavailable — trend and stability omitted)"))
+	}
 	fmt.Fprintln(&b)
 
 	fmt.Fprintln(&b, style.Eyebrow("THE PLAN"))

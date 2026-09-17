@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 
 	"github.com/RyanMoreau/dn/cli/internal/basis"
 	"github.com/RyanMoreau/dn/cli/internal/copilot"
@@ -14,6 +15,21 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/spf13/cobra"
 )
+
+// validAddress checks an EVM-style 0x address before it reaches Account(), so a
+// typo doesn't come back as a valid-looking report for a wallet that isn't real.
+func validAddress(addr string) (string, error) {
+	a := strings.TrimSpace(addr)
+	if len(a) != 42 || !strings.HasPrefix(a, "0x") {
+		return "", fmt.Errorf("invalid address %q: expected a 0x-prefixed 42-character hex address", addr)
+	}
+	for _, c := range a[2:] {
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+			return "", fmt.Errorf("invalid address %q: contains a non-hex character", addr)
+		}
+	}
+	return a, nil
+}
 
 // mcp exposes the read-only terminal as an MCP server over stdio, so an
 // always-on agent can watch a wallet and raise de-risk actions on a schedule.
@@ -50,6 +66,10 @@ func serveMCP(v venue.Venue) error {
 		mcp.WithString("address", mcp.Required(), mcp.Description("Wallet address, 0x…")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		addr, err := req.RequireString("address")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		addr, err = validAddress(addr)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -105,10 +125,20 @@ func serveMCP(v venue.Venue) error {
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
+			addr, err = validAddress(addr)
+			if err != nil {
+				return mcp.NewToolResultError(err.Error()), nil
+			}
 			th := copilot.DefaultThresholds()
 			th.Fee = req.GetFloat("fee", th.Fee)
 			th.WatchLiqPct = req.GetFloat("watch_liq_pct", th.WatchLiqPct)
 			th.DeriskLiqPct = req.GetFloat("derisk_liq_pct", th.DeriskLiqPct)
+			if th.Fee < 0 || th.WatchLiqPct < 0 || th.DeriskLiqPct < 0 {
+				return mcp.NewToolResultError("fee, watch_liq_pct, and derisk_liq_pct must be non-negative"), nil
+			}
+			if th.DeriskLiqPct > th.WatchLiqPct {
+				return mcp.NewToolResultError(fmt.Sprintf("derisk_liq_pct (%.1f) must be ≤ watch_liq_pct (%.1f): derisk is the tighter, more-urgent band", th.DeriskLiqPct, th.WatchLiqPct)), nil
+			}
 
 			report, err := gatherRisk(v, addr, th)
 			if err != nil {

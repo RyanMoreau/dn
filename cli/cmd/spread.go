@@ -42,8 +42,8 @@ func renderSpread(coin string, size float64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	hist, _ := hl.FundingHistory(coin, 0)
-	book, _ := hl.Book(coin)
+	hist, histErr := hl.FundingHistory(coin, 0)
+	book, bookErr := hl.Book(coin)
 	w := basis.FundingWindows(hist)
 	st := basis.FundingStats(hist)
 	perpSide, spotSide := basis.HarvestSide(m.FundingHourly)
@@ -59,6 +59,12 @@ func renderSpread(coin string, size float64) (string, error) {
 	var b strings.Builder
 	fmt.Fprintln(&b)
 	fmt.Fprintln(&b, style.Banner(coin+" · "+style.Price(m.Mark)))
+	if bookErr != nil {
+		fmt.Fprintln(&b, style.Dim.Render("  (order book unavailable — fill and slippage figures may read as zero)"))
+	}
+	if histErr != nil {
+		fmt.Fprintln(&b, style.Dim.Render("  (funding history unavailable — trend windows omitted)"))
+	}
 	fmt.Fprintln(&b)
 	fmt.Fprintln(&b, style.Eyebrow("THE CARRY"))
 	fmt.Fprintln(&b, style.KV("Setup", fmt.Sprintf("%s %s-PERP · %s spot / hedge", dirPill, coin, spotSide)))

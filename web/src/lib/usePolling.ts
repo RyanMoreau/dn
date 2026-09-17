@@ -8,8 +8,17 @@ export function useVisiblePolling(fn, ms, deps: any[] = []) {
   ref.current = fn;
   useEffect(() => {
     let id: ReturnType<typeof setInterval> | null = null;
-    const tick = () => ref.current();
-    const start = () => { if (id == null) { tick(); id = setInterval(tick, ms); } };
+    let running = false; // guard: never overlap requests if one runs long
+    const tick = async () => {
+      if (running) return; // a slow call is still in flight — skip this beat
+      running = true;
+      try {
+        await ref.current();
+      } finally {
+        running = false;
+      }
+    };
+    const start = () => { if (id == null) { void tick(); id = setInterval(tick, ms); } };
     const stop = () => { if (id != null) { clearInterval(id); id = null; } };
     const onVis = () => (document.hidden ? stop() : start());
     if (!document.hidden) start();

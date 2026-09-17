@@ -18,20 +18,27 @@ export default function Coin() {
   const [venues, setVenues] = useState<any>(null);
   const [links, setLinks] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [venuesErr, setVenuesErr] = useState<string | null>(null);
+  const [bookErr, setBookErr] = useState<string | null>(null);
 
   // one-shot loads on coin change
   useEffect(() => {
     let live = true;
-    setMkt(null); setFunding(null); setBook(null); setVenues(null); setLinks(null); setErr(null);
+    setMkt(null); setFunding(null); setBook(null); setVenues(null); setLinks(null);
+    setErr(null); setVenuesErr(null); setBookErr(null);
     resolveLinks(coin).then((l) => live && setLinks(l || null)).catch(() => {});
     getMarkets().then((m) => live && setMkt(m.find((x) => x.coin === coin) || null)).catch((e) => setErr(e.message));
     getFundingHistory(coin).then((f) => live && setFunding(f)).catch((e) => setErr(e.message));
-    getPredictedFundings().then((m) => live && setVenues(m.get(coin) || [])).catch(() => {});
+    getPredictedFundings().then((m) => live && setVenues(m.get(coin) || [])).catch((e) => live && setVenuesErr(e?.message || "unavailable"));
     return () => { live = false; };
   }, [coin]);
 
   // live order book — polled only while the tab is visible
-  useVisiblePolling(() => getBook(coin).then(setBook).catch(() => {}), 4000, [coin]);
+  useVisiblePolling(
+    () => getBook(coin).then((b) => { setBook(b); setBookErr(null); }).catch((e) => setBookErr(e?.message || "unavailable")),
+    4000,
+    [coin],
+  );
 
   const stats = funding ? fundingStats(funding) : null;
   const win = funding ? fundingWindows(funding) : null;
@@ -89,7 +96,7 @@ export default function Coin() {
         <div className="card">
           <div className="card-h"><span>Order Book</span><span>{book ? "LIVE · 4s" : ""}</span></div>
           <div className="card-b book">
-            {book ? <Book book={book} /> : <div className="loading">loading book</div>}
+            {book ? <Book book={book} /> : <div className="loading">{bookErr ? "book unavailable — retrying" : "loading book"}</div>}
           </div>
         </div>
       </div>
@@ -105,7 +112,9 @@ export default function Coin() {
         <div className="card">
           <div className="card-h"><span>Cross-Venue Funding</span><span className="acid">{venueCount || 3} VENUES</span></div>
           <div className="card-b" style={{ padding: "8px 4px" }}>
-            <VenueFunding entry={venues} />
+            {venuesErr && (!venues || !venues.length)
+              ? <div className="loading">venues unavailable</div>
+              : <VenueFunding entry={venues} />}
           </div>
         </div>
       </div>
