@@ -2,11 +2,9 @@ import { venueFunding } from "../lib/basis.js";
 import { signedPct } from "../lib/format.js";
 
 // Each exchange's funding for this coin, annualized so they compare. Highest =
-// short there, lowest = long there; the gap is what a delta-neutral trade
-// across the two nets. `extra` merges in venues outside HL's predictedFundings
-// (e.g. dYdX).
-export default function VenueFunding({ entry, extra = [] }) {
-  const rows = [...venueFunding(entry), ...extra].sort((a, b) => b.apr - a.apr);
+// short there, lowest = long there; the gap is what a delta-neutral trade nets.
+export default function VenueFunding({ entry }) {
+  const rows = venueFunding(entry).sort((a, b) => b.apr - a.apr);
   if (!rows.length) return <div className="loading">loading venues</div>;
 
   const best = rows[0];

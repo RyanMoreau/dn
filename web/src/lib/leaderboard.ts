@@ -47,7 +47,6 @@ export async function getTopWallets(n = 100) {
             av: parseFloat(r.accountValue) || 0,
             name: r.displayName || "",
             pnlDay: pnl(r, "day"),
-            pnlAll: pnl(r, "allTime"),
           }))
           .filter((r) => r.address && r.av > 0)
           .sort((a, b) => b.av - a.av)
