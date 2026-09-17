@@ -83,6 +83,7 @@ func newHubModel() hubModel {
 			{key: "z", label: "Size", desc: "walk the book: can it absorb your size?", kind: "size", prompt: "coin usd [buy|sell]  (e.g. BTC 25000 buy)"},
 			{key: "h", label: "Harvest", desc: "delta-neutral carry plan, dry-run", kind: "harvest", prompt: "coin usd  (e.g. SOL 50000)"},
 			{key: "p", label: "Positions", desc: "any wallet's open book, read-only", kind: "positions", prompt: "address  (0x…)"},
+			{key: "a", label: "Copilot", desc: "read a wallet and raise what's useful", kind: "copilot", prompt: "address  (0x…)  ·  or type: demo"},
 		},
 	}
 }
@@ -300,6 +301,12 @@ func runItem(it hubItem, input string) tea.Cmd {
 				return resultMsg{err: fmt.Errorf("enter a wallet address (0x…)")}
 			}
 			s, err := renderPositions(f[0])
+			return resultMsg{s, err}
+		case "copilot":
+			if len(f) < 1 {
+				return resultMsg{err: fmt.Errorf("enter a wallet address (0x…) or type: demo")}
+			}
+			s, err := renderCopilot(f[0])
 			return resultMsg{s, err}
 		}
 		return resultMsg{err: fmt.Errorf("unknown action")}
