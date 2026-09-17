@@ -3,9 +3,17 @@ node_modules/
 dist/
 *.log
 
+# secrets / local env (CLI live path reads keys from env)
+.env
+.env.*
+!.env.example
+
 # cli (Go)
 cli/dn
 cli/bin/
+
+# local production notes (video script, not for the public repo)
+RECORDING.md
 
 # os
 .DS_Store
