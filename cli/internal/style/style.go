@@ -25,19 +25,19 @@ var (
 
 // Styles.
 var (
-	Title  = lipgloss.NewStyle().Foreground(Acid).Bold(true)
-	Sub    = lipgloss.NewStyle().Foreground(Muted)
-	Header = lipgloss.NewStyle().Foreground(Muted).Bold(true)
-	Cell   = lipgloss.NewStyle().Foreground(Ink)
-	Dim    = lipgloss.NewStyle().Foreground(Faint)
-	Good   = lipgloss.NewStyle().Foreground(Pos)
-	Bad    = lipgloss.NewStyle().Foreground(Neg)
-	AcidS  = lipgloss.NewStyle().Foreground(Acid)
-	WheatS = lipgloss.NewStyle().Foreground(Wheat)
-	Pill   = lipgloss.NewStyle().Foreground(Soil).Background(Acid).Bold(true).Padding(0, 1)
+	Title    = lipgloss.NewStyle().Foreground(Acid).Bold(true)
+	Sub      = lipgloss.NewStyle().Foreground(Muted)
+	Header   = lipgloss.NewStyle().Foreground(Muted).Bold(true)
+	Cell     = lipgloss.NewStyle().Foreground(Ink)
+	Dim      = lipgloss.NewStyle().Foreground(Faint)
+	Good     = lipgloss.NewStyle().Foreground(Pos)
+	Bad      = lipgloss.NewStyle().Foreground(Neg)
+	AcidS    = lipgloss.NewStyle().Foreground(Acid)
+	WheatS   = lipgloss.NewStyle().Foreground(Wheat)
+	Pill     = lipgloss.NewStyle().Foreground(Soil).Background(Acid).Bold(true).Padding(0, 1)
 	BadPill  = lipgloss.NewStyle().Foreground(lipgloss.Color("#06120a")).Background(Neg).Bold(true).Padding(0, 1)
 	GoodPill = lipgloss.NewStyle().Foreground(lipgloss.Color("#06120a")).Background(Pos).Bold(true).Padding(0, 1)
-	Box    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(Line).Padding(0, 1)
+	Box      = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(Line).Padding(0, 1)
 )
 
 // Banner is the dn wordmark line.

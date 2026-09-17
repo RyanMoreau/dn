@@ -1,7 +1,9 @@
 package venue
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -36,17 +38,24 @@ const binanceFundingHours = 8
 
 const binanceBase = "https://fapi.binance.com"
 
-func (b *Binance) get(path string, out any) error {
-	resp, err := b.client.Get(binanceBase + path)
+func (b *Binance) get(ctx context.Context, path string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, binanceBase+path, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("binance: new request: %w", err)
+	}
+	resp, err := b.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("binance: get %s: %w", path, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		data, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("binance %d: %s", resp.StatusCode, string(data))
+		return fmt.Errorf("binance: status %d: %s", resp.StatusCode, string(data))
 	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("binance: decode: %w", err)
+	}
+	return nil
 }
 
 // coinToBinance maps a base coin ("BTC") to Binance's USDT-perp symbol.
@@ -92,13 +101,13 @@ func (b *Binance) marketFrom(p binancePremium, quoteVol, changePct float64) Mark
 	}
 }
 
-func (b *Binance) Markets() ([]Market, error) {
+func (b *Binance) Markets(ctx context.Context) ([]Market, error) {
 	var prem []binancePremium
-	if err := b.get("/fapi/v1/premiumIndex", &prem); err != nil {
+	if err := b.get(ctx, "/fapi/v1/premiumIndex", &prem); err != nil {
 		return nil, err
 	}
 	var tick []binanceTicker
-	if err := b.get("/fapi/v1/ticker/24hr", &tick); err != nil {
+	if err := b.get(ctx, "/fapi/v1/ticker/24hr", &tick); err != nil {
 		return nil, err
 	}
 	vol := make(map[string]binanceTicker, len(tick))
@@ -116,23 +125,23 @@ func (b *Binance) Markets() ([]Market, error) {
 	return out, nil
 }
 
-func (b *Binance) Market(coin string) (Market, error) {
+func (b *Binance) Market(ctx context.Context, coin string) (Market, error) {
 	sym := coinToBinance(coin)
 	var p binancePremium
-	if err := b.get("/fapi/v1/premiumIndex?symbol="+sym, &p); err != nil {
+	if err := b.get(ctx, "/fapi/v1/premiumIndex?symbol="+sym, &p); err != nil {
 		return Market{}, err
 	}
 	if p.Symbol == "" {
 		return Market{}, fmt.Errorf("market %q not found on Binance", coin)
 	}
 	var t binanceTicker
-	if err := b.get("/fapi/v1/ticker/24hr?symbol="+sym, &t); err != nil {
+	if err := b.get(ctx, "/fapi/v1/ticker/24hr?symbol="+sym, &t); err != nil {
 		return Market{}, err
 	}
 	return b.marketFrom(p, pf(t.QuoteVolume), pf(t.PriceChangePercent)), nil
 }
 
-func (b *Binance) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, error) {
+func (b *Binance) FundingHistory(ctx context.Context, coin string, sinceMs int64) ([]FundingPoint, error) {
 	if sinceMs == 0 {
 		sinceMs = time.Now().Add(-30 * 24 * time.Hour).UnixMilli()
 	}
@@ -141,7 +150,7 @@ func (b *Binance) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, er
 		FundingRate string `json:"fundingRate"`
 	}
 	url := fmt.Sprintf("/fapi/v1/fundingRate?symbol=%s&startTime=%d&limit=1000", coinToBinance(coin), sinceMs)
-	if err := b.get(url, &raw); err != nil {
+	if err := b.get(ctx, url, &raw); err != nil {
 		return nil, err
 	}
 	out := make([]FundingPoint, len(raw))
@@ -153,12 +162,12 @@ func (b *Binance) FundingHistory(coin string, sinceMs int64) ([]FundingPoint, er
 	return out, nil
 }
 
-func (b *Binance) Book(coin string) (Book, error) {
+func (b *Binance) Book(ctx context.Context, coin string) (Book, error) {
 	var raw struct {
 		Bids [][]string `json:"bids"`
 		Asks [][]string `json:"asks"`
 	}
-	if err := b.get("/fapi/v1/depth?symbol="+coinToBinance(coin)+"&limit=100", &raw); err != nil {
+	if err := b.get(ctx, "/fapi/v1/depth?symbol="+coinToBinance(coin)+"&limit=100", &raw); err != nil {
 		return Book{}, err
 	}
 	conv := func(levels [][]string) []Level {
@@ -177,6 +186,6 @@ func (b *Binance) Book(coin string) (Book, error) {
 // request. This is the one place the Venue contract does not fit a CEX the way it
 // fits Hyperliquid, where accounts are public on-chain. Rather than fake it, the
 // adapter is honest about the boundary.
-func (b *Binance) Account(address string) (Account, error) {
-	return Account{}, fmt.Errorf("binance account reads require API keys (private); only Hyperliquid exposes public on-chain accounts")
+func (b *Binance) Account(ctx context.Context, address string) (Account, error) {
+	return Account{}, errors.New("binance account reads require API keys (private); only Hyperliquid exposes public on-chain accounts")
 }

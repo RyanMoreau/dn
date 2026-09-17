@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
@@ -18,7 +19,7 @@ var sizeCmd = &cobra.Command{
 	Short: "Can the book absorb your size? Walk the depth and price the fill.",
 	Args:  cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderSize(strings.ToUpper(args[0]), args[1], sizeSide)
+		out, err := renderSize(cmd.Context(), strings.ToUpper(args[0]), args[1], sizeSide)
 		if err != nil {
 			return err
 		}
@@ -30,7 +31,7 @@ var sizeCmd = &cobra.Command{
 // renderSize walks the book for usdArg on the given side and returns the fill
 // report as a string, shared by the `size` command and the hub TUI. usdArg is a
 // raw string so both callers get the same parse/validation.
-func renderSize(coin, usdArg, sideArg string) (string, error) {
+func renderSize(ctx context.Context, coin, usdArg, sideArg string) (string, error) {
 	usd, err := strconv.ParseFloat(strings.NewReplacer(",", "", "$", "", "_", "").Replace(usdArg), 64)
 	if err != nil || usd <= 0 {
 		return "", fmt.Errorf("bad size %q — pass a positive USD amount like 25000", usdArg)
@@ -41,7 +42,7 @@ func renderSize(coin, usdArg, sideArg string) (string, error) {
 	}
 
 	hl := venue.NewHyperliquid()
-	book, err := hl.Book(coin)
+	book, err := hl.Book(ctx, coin)
 	if err != nil {
 		return "", err
 	}

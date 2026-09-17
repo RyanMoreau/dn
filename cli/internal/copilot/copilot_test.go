@@ -1,6 +1,7 @@
 package copilot
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -13,11 +14,11 @@ import (
 func demoInput(t *testing.T) Input {
 	t.Helper()
 	v := DemoVenue{}
-	acct, err := v.Account(DemoAddress())
+	acct, err := v.Account(context.Background(), DemoAddress())
 	if err != nil {
 		t.Fatalf("account: %v", err)
 	}
-	board, err := v.Markets()
+	board, err := v.Markets(context.Background())
 	if err != nil {
 		t.Fatalf("markets: %v", err)
 	}
@@ -27,7 +28,7 @@ func demoInput(t *testing.T) Input {
 	}
 	hist := map[string][]venue.FundingPoint{}
 	for _, p := range acct.Positions {
-		h, _ := v.FundingHistory(p.Coin, 0)
+		h, _ := v.FundingHistory(context.Background(), p.Coin, 0)
 		hist[p.Coin] = h
 	}
 	in := Input{Account: acct, Markets: markets, History: hist, Fee: 0.00035, IdleUSD: acct.Withdrawable}
@@ -36,7 +37,7 @@ func demoInput(t *testing.T) Input {
 		if ps, _ := basis.HarvestSide(m.FundingHourly); ps == "short" {
 			side = "sell"
 		}
-		bk, _ := v.Book(coin)
+		bk, _ := v.Book(context.Background(), coin)
 		in.IdleCoin = coin
 		in.IdleFill = basis.Absorb(bk, side, acct.Withdrawable)
 	}
@@ -131,7 +132,7 @@ func TestAnalyzeAlerts(t *testing.T) {
 }
 
 func TestBestCarry(t *testing.T) {
-	board, _ := DemoVenue{}.Markets()
+	board, _ := DemoVenue{}.Markets(context.Background())
 	markets := map[string]venue.Market{}
 	for _, m := range board {
 		markets[m.Coin] = m

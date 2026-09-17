@@ -1,6 +1,7 @@
 package copilot
 
 import (
+	"context"
 	"testing"
 
 	"github.com/RyanMoreau/dn/cli/internal/venue"
@@ -9,15 +10,15 @@ import (
 func demoRisk(t *testing.T) RiskReport {
 	t.Helper()
 	v := DemoVenue{}
-	acct, _ := v.Account(DemoAddress())
-	board, _ := v.Markets()
+	acct, _ := v.Account(context.Background(), DemoAddress())
+	board, _ := v.Markets(context.Background())
 	markets := map[string]venue.Market{}
 	for _, m := range board {
 		markets[m.Coin] = m
 	}
 	hist := map[string][]venue.FundingPoint{}
 	for _, p := range acct.Positions {
-		h, _ := v.FundingHistory(p.Coin, 0)
+		h, _ := v.FundingHistory(context.Background(), p.Coin, 0)
 		hist[p.Coin] = h
 	}
 	return AssessRisk(DemoAddress(), acct, markets, hist, DefaultThresholds())

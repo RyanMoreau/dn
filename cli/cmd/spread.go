@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"strings"
@@ -25,7 +26,7 @@ var spreadCmd = &cobra.Command{
 	Short: "Funding, trend, and the delta-neutral carry setup for one coin",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out, err := renderSpread(strings.ToUpper(args[0]), spreadSize)
+		out, err := renderSpread(cmd.Context(), strings.ToUpper(args[0]), spreadSize)
 		if err != nil {
 			return err
 		}
@@ -36,14 +37,14 @@ var spreadCmd = &cobra.Command{
 
 // renderSpread returns the one-coin carry setup as a string, shared by the
 // `spread` command and the hub TUI.
-func renderSpread(coin string, size float64) (string, error) {
+func renderSpread(ctx context.Context, coin string, size float64) (string, error) {
 	hl := venue.NewHyperliquid()
-	m, err := hl.Market(coin)
+	m, err := hl.Market(ctx, coin)
 	if err != nil {
 		return "", err
 	}
-	hist, histErr := hl.FundingHistory(coin, 0)
-	book, bookErr := hl.Book(coin)
+	hist, histErr := hl.FundingHistory(ctx, coin, 0)
+	book, bookErr := hl.Book(ctx, coin)
 	w := basis.FundingWindows(hist)
 	st := basis.FundingStats(hist)
 	perpSide, spotSide := basis.HarvestSide(m.FundingHourly)

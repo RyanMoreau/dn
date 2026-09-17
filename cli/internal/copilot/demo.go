@@ -1,6 +1,7 @@
 package copilot
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -23,7 +24,7 @@ func aprHourly(apr float64) float64 { return apr / (24 * 365 * 100) }
 
 const demoAddress = "0xC0FFEE0000000000000000000000000000DEMO"
 
-func (DemoVenue) Markets() ([]venue.Market, error) {
+func (DemoVenue) Markets(_ context.Context) ([]venue.Market, error) {
 	mk := func(coin string, mark, apr, vol float64, lev int) venue.Market {
 		return venue.Market{
 			Coin: coin, Mark: mark, Oracle: mark,
@@ -42,8 +43,8 @@ func (DemoVenue) Markets() ([]venue.Market, error) {
 	}, nil
 }
 
-func (d DemoVenue) Market(coin string) (venue.Market, error) {
-	ms, _ := d.Markets()
+func (d DemoVenue) Market(ctx context.Context, coin string) (venue.Market, error) {
+	ms, _ := d.Markets(ctx)
 	for _, m := range ms {
 		if m.Coin == coin {
 			return m, nil
@@ -52,7 +53,7 @@ func (d DemoVenue) Market(coin string) (venue.Market, error) {
 	return venue.Market{}, fmt.Errorf("market %q not found", coin)
 }
 
-func (DemoVenue) FundingHistory(coin string, _ int64) ([]venue.FundingPoint, error) {
+func (DemoVenue) FundingHistory(_ context.Context, coin string, _ int64) ([]venue.FundingPoint, error) {
 	now := time.Now().Unix()
 	pts := make([]venue.FundingPoint, 24)
 	for i := range 24 {
@@ -73,12 +74,12 @@ func (DemoVenue) FundingHistory(coin string, _ int64) ([]venue.FundingPoint, err
 	return pts, nil
 }
 
-func (DemoVenue) Book(coin string) (venue.Book, error) {
+func (DemoVenue) Book(ctx context.Context, coin string) (venue.Book, error) {
 	// A believable ladder around kPEPE's mark, deep enough to absorb the idle
 	// size with a few bps of slippage.
 	mid := 0.0000121
 	if coin != "kPEPE" {
-		if m, err := (DemoVenue{}).Market(coin); err == nil {
+		if m, err := (DemoVenue{}).Market(ctx, coin); err == nil {
 			mid = m.Mark
 		}
 	}
@@ -91,7 +92,7 @@ func (DemoVenue) Book(coin string) (venue.Book, error) {
 	return venue.Book{Bids: bids, Asks: asks}, nil
 }
 
-func (DemoVenue) Account(address string) (venue.Account, error) {
+func (DemoVenue) Account(_ context.Context, address string) (venue.Account, error) {
 	return venue.Account{
 		Value:        380_000,
 		Notional:     270_000,

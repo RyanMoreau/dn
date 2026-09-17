@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -153,7 +154,7 @@ func (m copilotModel) Init() tea.Cmd {
 func (m copilotModel) fetchAcct() tea.Cmd {
 	v, addr := m.v, m.address
 	return func() tea.Msg {
-		a, err := v.Account(addr)
+		a, err := v.Account(context.Background(), addr)
 		return coAcctMsg{a, err}
 	}
 }
@@ -161,7 +162,7 @@ func (m copilotModel) fetchAcct() tea.Cmd {
 func (m copilotModel) fetchBoard() tea.Cmd {
 	v := m.v
 	return func() tea.Msg {
-		ms, err := v.Markets()
+		ms, err := v.Markets(context.Background())
 		return coBoardMsg{ms, err}
 	}
 }
@@ -169,7 +170,7 @@ func (m copilotModel) fetchBoard() tea.Cmd {
 func (m copilotModel) fetchHist(coin string) tea.Cmd {
 	v := m.v
 	return func() tea.Msg {
-		h, err := v.FundingHistory(coin, 0)
+		h, err := v.FundingHistory(context.Background(), coin, 0)
 		return coHistMsg{coin, h, err}
 	}
 }
@@ -177,7 +178,7 @@ func (m copilotModel) fetchHist(coin string) tea.Cmd {
 func (m copilotModel) fetchBook(coin string, side string, usd float64) tea.Cmd {
 	v := m.v
 	return func() tea.Msg {
-		b, err := v.Book(coin)
+		b, err := v.Book(context.Background(), coin)
 		if err != nil {
 			return coBookMsg{err: err}
 		}
@@ -222,7 +223,7 @@ func (m copilotModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case coAcctMsg:
 		if msg.err != nil {
-			return m.fail(err2(msg.err))
+			return m.fail(msg.err.Error())
 		}
 		m.acct = msg.acct
 		m.completeLast(fmt.Sprintf("%d position(s) · value %s · %s idle",
@@ -232,7 +233,7 @@ func (m copilotModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case coBoardMsg:
 		if msg.err != nil {
-			return m.fail(err2(msg.err))
+			return m.fail(msg.err.Error())
 		}
 		for _, mk := range msg.board {
 			m.marketBy[mk.Coin] = mk
@@ -312,8 +313,6 @@ func histNote(h []venue.FundingPoint) string {
 }
 
 func dimCall(s string) string { return style.Dim.Render(s) }
-
-func err2(e error) string { return e.Error() }
 
 func (m copilotModel) fail(msg string) (tea.Model, tea.Cmd) {
 	if n := len(m.steps); n > 0 && m.steps[n-1].status == stepRunning {
@@ -427,18 +426,18 @@ func formatFindings(fs []copilot.Finding) string {
 // renderCopilot is the hub's one-shot version: gather everything, then print the
 // reads (already complete) and the findings. Same analyzer, same formatter — no
 // streaming. Pass "demo" for the canned offline wallet.
-func renderCopilot(address string) (string, error) {
+func renderCopilot(ctx context.Context, address string) (string, error) {
 	var v venue.Venue = venue.NewHyperliquid()
 	if strings.EqualFold(address, "demo") {
 		v = copilot.DemoVenue{}
 		address = copilot.DemoAddress()
 	}
 
-	acct, err := v.Account(address)
+	acct, err := v.Account(ctx, address)
 	if err != nil {
 		return "", err
 	}
-	board, err := v.Markets()
+	board, err := v.Markets(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -454,7 +453,7 @@ func renderCopilot(address string) (string, error) {
 			continue
 		}
 		seen[p.Coin] = true
-		if h, e := v.FundingHistory(p.Coin, 0); e == nil {
+		if h, e := v.FundingHistory(ctx, p.Coin, 0); e == nil {
 			hist[p.Coin] = h
 		}
 	}
@@ -465,7 +464,7 @@ func renderCopilot(address string) (string, error) {
 		if ps, _ := basis.HarvestSide(m.FundingHourly); ps == "short" {
 			side = "sell"
 		}
-		if bk, e := v.Book(coin); e == nil {
+		if bk, e := v.Book(ctx, coin); e == nil {
 			in.IdleCoin = coin
 			in.IdleFill = basis.Absorb(bk, side, acct.Withdrawable)
 		}

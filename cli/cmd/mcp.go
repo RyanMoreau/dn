@@ -1,11 +1,12 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"math"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/RyanMoreau/dn/cli/internal/basis"
@@ -73,7 +74,7 @@ func serveMCP(v venue.Venue) error {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		acct, err := v.Account(addr)
+		acct, err := v.Account(ctx, addr)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -87,7 +88,7 @@ func serveMCP(v venue.Venue) error {
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		minVol := req.GetFloat("min_vol", 0)
 		top := req.GetInt("top", 0)
-		ms, err := v.Markets()
+		ms, err := v.Markets(ctx)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -97,7 +98,9 @@ func serveMCP(v venue.Venue) error {
 				out = append(out, m)
 			}
 		}
-		sort.Slice(out, func(i, j int) bool { return math.Abs(out[i].FundingAPR()) > math.Abs(out[j].FundingAPR()) })
+		slices.SortFunc(out, func(a, b venue.Market) int {
+			return cmp.Compare(math.Abs(b.FundingAPR()), math.Abs(a.FundingAPR()))
+		})
 		if top > 0 && len(out) > top {
 			out = out[:top]
 		}
@@ -112,7 +115,7 @@ func serveMCP(v venue.Venue) error {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		h, err := v.FundingHistory(coin, 0)
+		h, err := v.FundingHistory(ctx, coin, 0)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -140,7 +143,7 @@ func serveMCP(v venue.Venue) error {
 				return mcp.NewToolResultError(fmt.Sprintf("derisk_liq_pct (%.1f) must be ≤ watch_liq_pct (%.1f): derisk is the tighter, more-urgent band", th.DeriskLiqPct, th.WatchLiqPct)), nil
 			}
 
-			report, err := gatherRisk(v, addr, th)
+			report, err := gatherRisk(ctx, v, addr, th)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
@@ -176,12 +179,12 @@ func serveMCP(v venue.Venue) error {
 
 // gatherRisk fetches the account, board, and per-held-coin funding history, then
 // runs the pure risk assessor — the same path the CLI would use.
-func gatherRisk(v venue.Venue, address string, th copilot.Thresholds) (copilot.RiskReport, error) {
-	acct, err := v.Account(address)
+func gatherRisk(ctx context.Context, v venue.Venue, address string, th copilot.Thresholds) (copilot.RiskReport, error) {
+	acct, err := v.Account(ctx, address)
 	if err != nil {
 		return copilot.RiskReport{}, err
 	}
-	board, err := v.Markets()
+	board, err := v.Markets(ctx)
 	if err != nil {
 		return copilot.RiskReport{}, err
 	}
@@ -196,7 +199,7 @@ func gatherRisk(v venue.Venue, address string, th copilot.Thresholds) (copilot.R
 			continue
 		}
 		seen[p.Coin] = true
-		if h, e := v.FundingHistory(p.Coin, 0); e == nil {
+		if h, e := v.FundingHistory(ctx, p.Coin, 0); e == nil {
 			hist[p.Coin] = h
 		}
 	}

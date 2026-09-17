@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"cmp"
+	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"time"
 
 	"github.com/RyanMoreau/dn/cli/internal/style"
@@ -63,11 +65,11 @@ type watchModel struct {
 func (m watchModel) fetch() tea.Cmd {
 	hl := m.hl
 	return func() tea.Msg {
-		ms, err := hl.Markets()
+		ms, err := hl.Markets(context.Background())
 		if err != nil {
 			return marketsMsg{err: err}
 		}
-		sort.Slice(ms, func(i, j int) bool { return ms[i].FundingAPR() > ms[j].FundingAPR() })
+		slices.SortFunc(ms, func(a, b venue.Market) int { return cmp.Compare(b.FundingAPR(), a.FundingAPR()) })
 		return marketsMsg{rows: ms}
 	}
 }
