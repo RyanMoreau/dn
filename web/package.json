@@ -1,8 +1,8 @@
 {
-  "name": "monnbot",
+  "name": "dn",
   "private": true,
   "version": "1.0.0",
-  "description": "Hyperliquid funding & basis terminal — the revived Monnbot dashboard",
+  "description": "dn — Hyperliquid funding & basis terminal (revived from the 2023 Monnbot dashboard)",
   "type": "module",
   "scripts": {
     "dev": "vite",

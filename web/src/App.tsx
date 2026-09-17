@@ -33,7 +33,7 @@ export default function App() {
       <header className="head">
         <div className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <NavLink to="/" className="brand">
-            <span className="mark">MONN<span>·</span>BOT</span>
+            <span className="mark">d<span>n</span></span>
             <span className="sub">Hyperliquid Funding Terminal</span>
           </NavLink>
           <nav className="nav">
@@ -64,7 +64,7 @@ function Footer() {
     <div className="wrap">
       <div className="foot-bar">
         <span>
-          <a href="https://github.com/RyanMoreau/dn">MONNBOT</a> · by RyanMoreau · delta-neutral funding & basis terminal
+          <a href="https://github.com/RyanMoreau/dn">dn</a> · by RyanMoreau · delta-neutral funding & basis terminal
         </span>
         <span>
           Read-only · non-custodial · not financial advice

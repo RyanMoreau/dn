@@ -1,6 +1,6 @@
 // Package venue is the adapter contract every exchange implements.
 //
-// This is the whole lesson of the Monnbot rewrite: the terminal *reads*
+// This is the whole lesson of the rewrite: the terminal *reads*
 // funding through this interface and the bot *trades* through it. FTX dying
 // killed the old bot because the exchange WAS the bot; here a venue is just an
 // implementation of Venue, so swapping or adding one is a single file.

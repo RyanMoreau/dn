@@ -10,7 +10,7 @@ export default function Guide() {
           <span className="big">How to use this dApp</span>
         </div>
         <p className="guide-lead">
-          MONN·BOT helps you collect <span className="hl">funding</span> on Hyperliquid without
+          dn helps you collect <span className="hl">funding</span> on Hyperliquid without
           betting on price. Here's the idea, the words you'll run into, and how to drive the terminal.
         </p>
       </div>

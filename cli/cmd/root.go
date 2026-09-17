@@ -1,5 +1,5 @@
-// Package cmd wires the dn CLI — Monnbot, revived as a Go funding terminal
-// and (dry-run) harvester over the venue adapter.
+// Package cmd wires the dn CLI — a Go funding terminal and (dry-run) harvester
+// over the venue adapter.
 package cmd
 
 import (
@@ -9,7 +9,7 @@ import (
 
 var rootCmd = &cobra.Command{
 	Use:           "dn",
-	Short:         "Monnbot — delta-neutral funding terminal & harvester for Hyperliquid",
+	Short:         "dn — delta-neutral funding terminal & harvester for Hyperliquid",
 	Long:          style.Banner("delta-neutral funding terminal · Hyperliquid") + "\n\nRead funding, walk books, and plan delta-neutral carry — all through one venue adapter.",
 	SilenceUsage:  true,
 	SilenceErrors: false,

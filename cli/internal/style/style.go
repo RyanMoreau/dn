@@ -40,11 +40,10 @@ var (
 	Box    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(Line).Padding(0, 1)
 )
 
-// Banner is the MONN·BOT wordmark line.
+// Banner is the dn wordmark line.
 func Banner(tagline string) string {
-	wm := lipgloss.NewStyle().Foreground(Ink).Bold(true).Render("MONN") +
-		AcidS.Render("·") +
-		lipgloss.NewStyle().Foreground(Ink).Bold(true).Render("BOT")
+	wm := lipgloss.NewStyle().Foreground(Ink).Bold(true).Render("d") +
+		lipgloss.NewStyle().Foreground(Acid).Bold(true).Render("n")
 	return wm + "  " + Sub.Render(tagline)
 }
 
